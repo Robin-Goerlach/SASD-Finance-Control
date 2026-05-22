@@ -1,7 +1,7 @@
 # SASD Finance Control
 
 <p align="center">
-  <img src="docs/screenshot/SASD-finance-control-dashboard-overview.png" alt="SASD Finance Control Dashboard" width="100%">
+  <img src="docs/screenshots/SASD-finance-control-dashboard-overview.png" alt="SASD Finance Control Dashboard" width="100%">
 </p>
 
 <p align="center">
