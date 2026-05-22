@@ -1,0 +1,30 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+*.rsuser
+.vs/
+.vscode/
+
+# Build output
+artifacts/
+TestResults/
+coverage/
+
+# Local data
+data/
+logs/
+backups/
+*.db
+*.sqlite
+*.sqlite3
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets
+*.secret.json
+appsettings.Local.json
+.env
