@@ -1,3 +1,4 @@
+using Xunit;
 using Sasd.FinanceControl.Domain.Entities;
 
 namespace Sasd.FinanceControl.Domain.Tests;
@@ -5,22 +6,40 @@ namespace Sasd.FinanceControl.Domain.Tests;
 public sealed class SupplierTests
 {
     [Fact]
-    public void Constructor_WithValidValues_CreatesActiveSupplier()
+    public void Constructor_WithValidValues_NormalizesAndActivatesSupplier()
     {
-        var supplier = new Supplier("Telekom", "telecommunication");
+        // Arrange / Act
+        var supplier = new Supplier("  Example Hosting GmbH  ", "  Hosting  ");
 
-        Assert.Equal("Telekom", supplier.SupplierName);
-        Assert.Equal("telecommunication", supplier.SupplierType);
+        // Assert
+        Assert.Equal("Example Hosting GmbH", supplier.SupplierName);
+        Assert.Equal("Hosting", supplier.SupplierType);
         Assert.True(supplier.IsActive);
     }
 
-    [Fact]
-    public void Deactivate_SetsSupplierInactive()
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Constructor_WithoutName_ThrowsArgumentException(string invalidName)
     {
-        var supplier = new Supplier("Telekom", "telecommunication");
+        // Act
+        var action = () => new Supplier(invalidName, "Hosting");
 
+        // Assert
+        var exception = Assert.Throws<ArgumentException>(action);
+        Assert.Equal("supplierName", exception.ParamName);
+    }
+
+    [Fact]
+    public void Deactivate_ActiveSupplier_MarksSupplierInactive()
+    {
+        // Arrange
+        var supplier = new Supplier("Example Hosting GmbH", "Hosting");
+
+        // Act
         supplier.Deactivate();
 
+        // Assert
         Assert.False(supplier.IsActive);
     }
 }

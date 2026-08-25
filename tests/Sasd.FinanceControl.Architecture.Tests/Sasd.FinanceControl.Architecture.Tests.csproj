@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Sasd.FinanceControl.Domain\Sasd.FinanceControl.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Sasd.FinanceControl.Application\Sasd.FinanceControl.Application.csproj" />
+    <ProjectReference Include="..\..\src\Sasd.FinanceControl.Infrastructure\Sasd.FinanceControl.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Sasd.FinanceControl.Import\Sasd.FinanceControl.Import.csproj" />
+    <ProjectReference Include="..\..\src\Sasd.FinanceControl.Export\Sasd.FinanceControl.Export.csproj" />
+    <ProjectReference Include="..\..\src\Sasd.FinanceControl.App\Sasd.FinanceControl.App.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+</Project>

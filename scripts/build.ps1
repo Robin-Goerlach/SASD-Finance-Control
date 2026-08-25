@@ -1,3 +1,15 @@
-dotnet restore
-dotnet build
-dotnet test
+[CmdletBinding()]
+param(
+    [ValidateSet('Debug', 'Release')]
+    [string]$Configuration = 'Debug'
+)
+
+$ErrorActionPreference = 'Stop'
+$repositoryRoot = Split-Path -Parent $PSScriptRoot
+$solution = Join-Path $repositoryRoot 'Sasd.FinanceControl.sln'
+
+Write-Host "Restoring $solution ..."
+dotnet restore $solution
+
+Write-Host "Building $solution ($Configuration) ..."
+dotnet build $solution --configuration $Configuration --no-restore

@@ -1,14 +1,157 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Sasd.FinanceControl.Application.Time;
+using Sasd.FinanceControl.App.Configuration;
+using Sasd.FinanceControl.App.Forms;
+using Sasd.FinanceControl.App.Presentation;
+using Sasd.FinanceControl.App.Services;
+using Sasd.FinanceControl.Infrastructure.Logging;
+using Sasd.FinanceControl.Infrastructure.Time;
+
 namespace Sasd.FinanceControl.App;
 
 /// <summary>
-/// Temporary console entry point for the first repository skeleton.
-/// The final application may later become a WinForms or WPF desktop application.
+/// Windows entry point and composition root for SASD Finance Control.
 /// </summary>
 internal static class Program
 {
-    private static void Main()
+    private const string SingleInstanceMutexName = "Local\\SASD.FinanceControl.Application";
+
+    /// <summary>
+    /// Starts the desktop host, validates startup prerequisites and composes all
+    /// Milestone 1 services.
+    /// </summary>
+    /// <returns>Zero for a normal shutdown; non-zero for startup failure.</returns>
+    [STAThread]
+    private static int Main()
     {
-        Console.WriteLine("SASD Finance Control");
-        Console.WriteLine("Repository skeleton initialized.");
+        ApplicationConfiguration.Initialize();
+        System.Windows.Forms.Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+
+        ServiceProvider? serviceProvider = null;
+        SingleInstanceGuard? singleInstanceGuard = null;
+
+        try
+        {
+            var configuration = ConfigurationLoader.Load();
+            var options = ConfigurationLoader.LoadOptions(configuration);
+            var paths = ApplicationPaths.Create(options);
+            paths.EnsureDirectoriesExist();
+
+            if (options.SingleInstance)
+            {
+                singleInstanceGuard = new SingleInstanceGuard(SingleInstanceMutexName);
+
+                if (!singleInstanceGuard.TryAcquire())
+                {
+                    MessageBox.Show(
+                        "SASD Finance Control läuft bereits in dieser Windows-Sitzung.",
+                        options.ApplicationName,
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information);
+                    return 0;
+                }
+            }
+
+            var services = new ServiceCollection();
+            ConfigureServices(services, options, paths);
+
+            serviceProvider = services.BuildServiceProvider(
+                new ServiceProviderOptions
+                {
+                    ValidateOnBuild = true,
+                    ValidateScopes = true,
+                });
+
+            var logger = serviceProvider
+                .GetRequiredService<ILoggerFactory>()
+                .CreateLogger("Startup");
+
+            logger.LogInformation(
+                "Starting {ApplicationName} in {EnvironmentName}. DataRoot={DataRoot}",
+                options.ApplicationName,
+                options.EnvironmentName,
+                paths.DataRoot);
+
+            var globalExceptionHandler = serviceProvider.GetRequiredService<GlobalExceptionHandler>();
+            globalExceptionHandler.Register();
+
+            var mainForm = serviceProvider.GetRequiredService<MainForm>();
+            var presenter = serviceProvider.GetRequiredService<MainPresenter>();
+            presenter.Initialize();
+
+            System.Windows.Forms.Application.Run(mainForm);
+
+            logger.LogInformation("Application shutdown completed normally.");
+            return 0;
+        }
+        catch (Exception exception)
+        {
+            // Startup is a deliberate top-level exception boundary. We try the
+            // configured logger first; StartupFailureReporter remains usable
+            // even when configuration or logging itself failed to initialize.
+            TryLogStartupFailure(serviceProvider, exception);
+            StartupFailureReporter.Report(exception);
+            return 1;
+        }
+        finally
+        {
+            serviceProvider?.Dispose();
+            singleInstanceGuard?.Dispose();
+        }
+    }
+
+    private static void ConfigureServices(
+        IServiceCollection services,
+        FinanceControlOptions options,
+        ApplicationPaths paths)
+    {
+        services.AddSingleton(options);
+        services.AddSingleton(paths);
+
+        services.AddLogging(builder =>
+        {
+            builder.ClearProviders();
+            builder.SetMinimumLevel(options.MinimumLogLevel);
+            builder.AddProvider(new JsonFileLoggerProvider(paths.LogDirectory, options.MinimumLogLevel));
+        });
+
+        // Infrastructure implementations are selected only here in the
+        // composition root. Application/Domain code remains independent from
+        // the desktop host and from concrete infrastructure.
+        services.AddSingleton<IApplicationClock, SystemApplicationClock>();
+
+        services.AddSingleton<IUserNotificationService, WinFormsUserNotificationService>();
+        services.AddSingleton<GlobalExceptionHandler>();
+
+        services.AddSingleton<MainForm>();
+        services.AddSingleton<IMainView>(provider => provider.GetRequiredService<MainForm>());
+        services.AddSingleton<MainPresenter>();
+    }
+
+    private static void TryLogStartupFailure(
+        ServiceProvider? serviceProvider,
+        Exception exception)
+    {
+        if (serviceProvider is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var logger = serviceProvider
+                .GetService<ILoggerFactory>()?
+                .CreateLogger("Startup");
+
+            logger?.LogCritical(exception, "Application startup failed.");
+        }
+        catch (Exception loggingException)
+        {
+            // Avoid replacing the original startup failure with a secondary
+            // logger failure. The fallback reporter will still persist the
+            // original exception in the Windows temporary directory.
+            System.Diagnostics.Debug.WriteLine(loggingException);
+        }
     }
 }

@@ -1,0 +1,15 @@
+<Project>
+  <PropertyGroup>
+    <!--
+      Common compiler settings for all projects in the repository.
+      Target frameworks stay in the individual project files because the
+      WinForms host targets Windows while the reusable libraries stay on net8.0.
+    -->
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>12.0</LangVersion>
+    <Deterministic>true</Deterministic>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+</Project>

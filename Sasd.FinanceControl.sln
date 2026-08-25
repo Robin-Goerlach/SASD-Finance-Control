@@ -2,3 +2,74 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Sasd.FinanceControl.Domain", "src\Sasd.FinanceControl.Domain\Sasd.FinanceControl.Domain.csproj", "{B6DD223A-D1EE-45A0-8CB1-6CFF86626C08}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Sasd.FinanceControl.Application", "src\Sasd.FinanceControl.Application\Sasd.FinanceControl.Application.csproj", "{9E6E860D-5B6F-4FC1-8DAE-C49757514C43}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Sasd.FinanceControl.Infrastructure", "src\Sasd.FinanceControl.Infrastructure\Sasd.FinanceControl.Infrastructure.csproj", "{A73AA892-2390-4586-80BA-5415872415BE}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Sasd.FinanceControl.Import", "src\Sasd.FinanceControl.Import\Sasd.FinanceControl.Import.csproj", "{12D4674B-DFD3-4016-AF5D-9559046E3655}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Sasd.FinanceControl.Export", "src\Sasd.FinanceControl.Export\Sasd.FinanceControl.Export.csproj", "{253613F0-9F47-42CD-9C44-530A5872FF40}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Sasd.FinanceControl.App", "src\Sasd.FinanceControl.App\Sasd.FinanceControl.App.csproj", "{7C9ED539-09F9-4C50-BC90-978FDFF58DE4}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Sasd.FinanceControl.Domain.Tests", "tests\Sasd.FinanceControl.Domain.Tests\Sasd.FinanceControl.Domain.Tests.csproj", "{3F0C7368-A8E3-44A0-8E79-EF9FCA2E1883}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Sasd.FinanceControl.Application.Tests", "tests\Sasd.FinanceControl.Application.Tests\Sasd.FinanceControl.Application.Tests.csproj", "{41B01B56-FE2F-47AB-8847-93BBCD6F3951}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Sasd.FinanceControl.App.Tests", "tests\Sasd.FinanceControl.App.Tests\Sasd.FinanceControl.App.Tests.csproj", "{E34226A6-D039-48EC-BA18-8D0E6CAC129E}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Sasd.FinanceControl.Architecture.Tests", "tests\Sasd.FinanceControl.Architecture.Tests\Sasd.FinanceControl.Architecture.Tests.csproj", "{2F28B097-6800-4456-93D8-82A100D4FF77}"
+EndProject
+Global
+    GlobalSection(SolutionConfigurationPlatforms) = preSolution
+        Debug|Any CPU = Debug|Any CPU
+        Release|Any CPU = Release|Any CPU
+    EndGlobalSection
+    GlobalSection(ProjectConfigurationPlatforms) = postSolution
+        {B6DD223A-D1EE-45A0-8CB1-6CFF86626C08}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+        {B6DD223A-D1EE-45A0-8CB1-6CFF86626C08}.Debug|Any CPU.Build.0 = Debug|Any CPU
+        {B6DD223A-D1EE-45A0-8CB1-6CFF86626C08}.Release|Any CPU.ActiveCfg = Release|Any CPU
+        {B6DD223A-D1EE-45A0-8CB1-6CFF86626C08}.Release|Any CPU.Build.0 = Release|Any CPU
+        {9E6E860D-5B6F-4FC1-8DAE-C49757514C43}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+        {9E6E860D-5B6F-4FC1-8DAE-C49757514C43}.Debug|Any CPU.Build.0 = Debug|Any CPU
+        {9E6E860D-5B6F-4FC1-8DAE-C49757514C43}.Release|Any CPU.ActiveCfg = Release|Any CPU
+        {9E6E860D-5B6F-4FC1-8DAE-C49757514C43}.Release|Any CPU.Build.0 = Release|Any CPU
+        {A73AA892-2390-4586-80BA-5415872415BE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+        {A73AA892-2390-4586-80BA-5415872415BE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+        {A73AA892-2390-4586-80BA-5415872415BE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+        {A73AA892-2390-4586-80BA-5415872415BE}.Release|Any CPU.Build.0 = Release|Any CPU
+        {12D4674B-DFD3-4016-AF5D-9559046E3655}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+        {12D4674B-DFD3-4016-AF5D-9559046E3655}.Debug|Any CPU.Build.0 = Debug|Any CPU
+        {12D4674B-DFD3-4016-AF5D-9559046E3655}.Release|Any CPU.ActiveCfg = Release|Any CPU
+        {12D4674B-DFD3-4016-AF5D-9559046E3655}.Release|Any CPU.Build.0 = Release|Any CPU
+        {253613F0-9F47-42CD-9C44-530A5872FF40}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+        {253613F0-9F47-42CD-9C44-530A5872FF40}.Debug|Any CPU.Build.0 = Debug|Any CPU
+        {253613F0-9F47-42CD-9C44-530A5872FF40}.Release|Any CPU.ActiveCfg = Release|Any CPU
+        {253613F0-9F47-42CD-9C44-530A5872FF40}.Release|Any CPU.Build.0 = Release|Any CPU
+        {7C9ED539-09F9-4C50-BC90-978FDFF58DE4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+        {7C9ED539-09F9-4C50-BC90-978FDFF58DE4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+        {7C9ED539-09F9-4C50-BC90-978FDFF58DE4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+        {7C9ED539-09F9-4C50-BC90-978FDFF58DE4}.Release|Any CPU.Build.0 = Release|Any CPU
+        {3F0C7368-A8E3-44A0-8E79-EF9FCA2E1883}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+        {3F0C7368-A8E3-44A0-8E79-EF9FCA2E1883}.Debug|Any CPU.Build.0 = Debug|Any CPU
+        {3F0C7368-A8E3-44A0-8E79-EF9FCA2E1883}.Release|Any CPU.ActiveCfg = Release|Any CPU
+        {3F0C7368-A8E3-44A0-8E79-EF9FCA2E1883}.Release|Any CPU.Build.0 = Release|Any CPU
+        {41B01B56-FE2F-47AB-8847-93BBCD6F3951}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+        {41B01B56-FE2F-47AB-8847-93BBCD6F3951}.Debug|Any CPU.Build.0 = Debug|Any CPU
+        {41B01B56-FE2F-47AB-8847-93BBCD6F3951}.Release|Any CPU.ActiveCfg = Release|Any CPU
+        {41B01B56-FE2F-47AB-8847-93BBCD6F3951}.Release|Any CPU.Build.0 = Release|Any CPU
+        {E34226A6-D039-48EC-BA18-8D0E6CAC129E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+        {E34226A6-D039-48EC-BA18-8D0E6CAC129E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+        {E34226A6-D039-48EC-BA18-8D0E6CAC129E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+        {E34226A6-D039-48EC-BA18-8D0E6CAC129E}.Release|Any CPU.Build.0 = Release|Any CPU
+        {2F28B097-6800-4456-93D8-82A100D4FF77}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+        {2F28B097-6800-4456-93D8-82A100D4FF77}.Debug|Any CPU.Build.0 = Debug|Any CPU
+        {2F28B097-6800-4456-93D8-82A100D4FF77}.Release|Any CPU.ActiveCfg = Release|Any CPU
+        {2F28B097-6800-4456-93D8-82A100D4FF77}.Release|Any CPU.Build.0 = Release|Any CPU
+    EndGlobalSection
+    GlobalSection(SolutionProperties) = preSolution
+        HideSolutionNode = FALSE
+    EndGlobalSection
+EndGlobal
