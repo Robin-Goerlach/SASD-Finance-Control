@@ -3,8 +3,8 @@ using Sasd.FinanceControl.App.Presentation;
 namespace Sasd.FinanceControl.App.Views;
 
 /// <summary>
-/// Displays a truthful Milestone 6 dashboard without inventing accounting
-/// figures that are not yet available in the domain model.
+/// Displays a truthful Milestone 7 dashboard without inventing accounting
+/// figures that are not yet derived from the domain model.
 /// </summary>
 public sealed class DashboardView : UserControl
 {
@@ -24,36 +24,34 @@ public sealed class DashboardView : UserControl
         };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
 
-        layout.Controls.Add(CreateHeading("Milestone 6 – Verträge & Abos bereit"));
+        layout.Controls.Add(CreateHeading("Milestone 7 – Eingangsrechnungen bereit"));
         layout.Controls.Add(CreateParagraph(
-            "Lieferantenverträge und Abonnements besitzen jetzt einen eigenen Lebenszyklus mit SASD-Vertragsnummer, " +
-            "Laufzeit, Kündigungsinformationen, Verlängerungsregeln, erwarteten Zahlungsrhythmen und Dokumentverknüpfungen."));
+            "Eingangsrechnungen können jetzt mit Lieferant, Rechnungsdatum, Fälligkeit, Leistungszeitraum und stabilen " +
+            "Rechnungspositionen erfasst sowie mit bereits archivierten Dokumenten verknüpft werden."));
+
+        layout.Controls.Add(CreateGroup(
+            "Banking ergänzt",
+            "Neben CSV-Importen können Kontoauszüge jetzt auch manuell erfasst werden. Bis zum Abschließen bleibt die Eingabe " +
+            "bearbeitbar; danach wird ein CSV-Nachweis archiviert und derselbe unveränderliche Banking-Pfad wie beim Import verwendet."));
 
         layout.Controls.Add(CreateGroup(
             "Fachlicher Leitgrundsatz",
-            "Der Kontoauszug bleibt der Single Point of Truth für tatsächlich geflossene Zahlungen. Verträge beschreiben " +
-            "dagegen die erwartete Verpflichtung. Eine berechnete Vertragszahlung ist deshalb ausdrücklich keine echte Zahlung."));
+            "Der Kontoauszug bleibt der Single Point of Truth für tatsächlich geflossene Zahlungen. Eine Rechnung beschreibt " +
+            "eine Forderung des Lieferanten, behauptet aber noch nicht, dass diese bezahlt wurde."));
 
         layout.Controls.Add(CreateGroup(
-            "Fristen und Abonnements",
-            "Für Verträge können Beginn, Ende, nächste konkrete Kündigungsfrist, Kündigungsdauer und automatische Verlängerung " +
-            "gepflegt werden. Die explizite nächste Kündigungsfrist bleibt bewusst erfassbar, weil reale Vertragsklauseln nicht " +
-            "immer zuverlässig aus einer einfachen Monatsformel ableitbar sind."));
+            "Stabile Rechnungspositionen",
+            "Jede Rechnungsposition besitzt bereits eine stabile technische ID. Das ist die Grundlage dafür, Positionen später " +
+            "sauber auf Projekte und Kostenstellen aufzuteilen, ohne historische Rechnungsdaten umzubauen."));
 
         layout.Controls.Add(CreateGroup(
-            "Erwartete Zahlungen",
-            "Einmalige, monatliche, vierteljährliche, halbjährliche und jährliche Zahlungen können als Vorschau berechnet werden. " +
-            "Die Vorschau bleibt eine Projektion und verändert weder Banktransaktionen noch die Zahlungszuordnung aus Milestone 5."));
+            "Zahlungsabgleich folgt",
+            "Milestone 8 verbindet Rechnungen und Verträge mit unveränderlichen Banktransaktionen. Erst daraus werden bezahlt, " +
+            "teilbezahlt oder offen abgeleitet; ein manuell gesetztes 'bezahlt'-Kennzeichen wird bewusst vermieden."));
 
         layout.Controls.Add(CreateGroup(
-            "Dokumente",
-            "Bereits revisionsnah archivierte Dokumente können append-only mit einem Vertrag verknüpft werden. Die Datei selbst " +
-            "wird dadurch weder kopiert noch verändert; SHA-256 und Archividentität bleiben erhalten."));
-
-        layout.Controls.Add(CreateGroup(
-            "Als Nächstes",
-            "Rechnungen und deren Positionen sind weiterhin bewusst getrennte Fachobjekte. Damit können wir im nächsten Schritt " +
-            "Rechnungspositionen sauber für spätere Projekt-/Kostenstellen-Allokationen vorbereiten, ohne Vertrags- und Bankdaten zu vermischen."));
+            "Noch nicht implementiert",
+            "Bestellungen, Berichte und eine Benutzeroberfläche für Einstellungen bleiben bewusst spätere Ausbaustufen."));
 
         if (status is not null)
         {

@@ -378,5 +378,92 @@ public static class MigrationCatalog
                 SELECT RAISE(ABORT, 'Contract identity is immutable');
             END;
             """),
+        new DatabaseMigration(
+            6,
+            "Milestone 7 incoming invoices",
+            """
+            CREATE TABLE IF NOT EXISTS invoices (
+                id TEXT NOT NULL PRIMARY KEY,
+                invoice_number TEXT NOT NULL COLLATE NOCASE UNIQUE,
+                supplier_id TEXT NOT NULL,
+                external_invoice_number TEXT NULL,
+                invoice_date TEXT NOT NULL,
+                due_date TEXT NULL,
+                service_period_from TEXT NULL,
+                service_period_to TEXT NULL,
+                status TEXT NOT NULL
+                    CHECK (status IN ('draft', 'open', 'disputed', 'cancelled')),
+                currency_code TEXT NOT NULL
+                    CHECK (length(currency_code) = 3),
+                notes TEXT NULL CHECK (notes IS NULL OR length(notes) <= 6000),
+                created_at_utc TEXT NOT NULL,
+                updated_at_utc TEXT NOT NULL,
+                CONSTRAINT fk_invoices_supplier
+                    FOREIGN KEY (supplier_id) REFERENCES suppliers(id) ON DELETE RESTRICT,
+                CONSTRAINT ck_invoices_due_date
+                    CHECK (due_date IS NULL OR due_date >= invoice_date),
+                CONSTRAINT ck_invoices_service_period
+                    CHECK (service_period_from IS NULL OR service_period_to IS NULL OR service_period_to >= service_period_from)
+            );
+
+            CREATE UNIQUE INDEX IF NOT EXISTS ux_invoices_supplier_external_number
+                ON invoices (supplier_id, external_invoice_number COLLATE NOCASE)
+                WHERE external_invoice_number IS NOT NULL
+                  AND length(trim(external_invoice_number)) > 0;
+            CREATE INDEX IF NOT EXISTS ix_invoices_supplier
+                ON invoices (supplier_id);
+            CREATE INDEX IF NOT EXISTS ix_invoices_status_due
+                ON invoices (status, due_date);
+            CREATE INDEX IF NOT EXISTS ix_invoices_invoice_date
+                ON invoices (invoice_date);
+
+            CREATE TABLE IF NOT EXISTS invoice_lines (
+                id TEXT NOT NULL PRIMARY KEY,
+                invoice_id TEXT NOT NULL,
+                position INTEGER NOT NULL CHECK (position > 0),
+                description TEXT NOT NULL CHECK (length(trim(description)) > 0),
+                quantity_decimal TEXT NOT NULL,
+                unit TEXT NULL,
+                unit_price_net_decimal TEXT NOT NULL,
+                tax_rate_percent_decimal TEXT NOT NULL,
+                net_amount_decimal TEXT NOT NULL,
+                tax_amount_decimal TEXT NOT NULL,
+                gross_amount_decimal TEXT NOT NULL,
+                CONSTRAINT fk_invoice_lines_invoice
+                    FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON DELETE RESTRICT,
+                CONSTRAINT uq_invoice_lines_position UNIQUE (invoice_id, position)
+            );
+
+            CREATE INDEX IF NOT EXISTS ix_invoice_lines_invoice
+                ON invoice_lines (invoice_id, position);
+
+            -- Incoming invoices form part of the financial audit trail. A wrong
+            -- or cancelled invoice is represented by lifecycle state rather than
+            -- silently removing the record.
+            CREATE TRIGGER IF NOT EXISTS trg_invoices_no_delete
+            BEFORE DELETE ON invoices
+            BEGIN
+                SELECT RAISE(ABORT, 'Invoices cannot be deleted; cancel the invoice instead');
+            END;
+
+            -- Stable identity fields are not editable. Business attributes and
+            -- line content remain editable until a later audit milestone adds a
+            -- complete change journal.
+            CREATE TRIGGER IF NOT EXISTS trg_invoices_identity
+            BEFORE UPDATE ON invoices
+            WHEN NEW.id <> OLD.id
+                 OR NEW.invoice_number <> OLD.invoice_number
+                 OR NEW.created_at_utc <> OLD.created_at_utc
+            BEGIN
+                SELECT RAISE(ABORT, 'Invoice identity is immutable');
+            END;
+
+            CREATE TRIGGER IF NOT EXISTS trg_invoice_lines_identity
+            BEFORE UPDATE ON invoice_lines
+            WHEN NEW.id <> OLD.id OR NEW.invoice_id <> OLD.invoice_id
+            BEGIN
+                SELECT RAISE(ABORT, 'Invoice-line identity is immutable');
+            END;
+            """),
     ];
 }

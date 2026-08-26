@@ -28,6 +28,7 @@ public sealed record ParsedBankStatementFile(
     string DelimiterDescription,
     DateOnly? PeriodFrom,
     DateOnly? PeriodTo,
+    string? StatementNumber,
     decimal? OpeningBalance,
     decimal? ClosingBalance,
     string CurrencyCode,
@@ -45,6 +46,7 @@ public sealed record BankStatementImportPreview(
     string DelimiterDescription,
     DateOnly? PeriodFrom,
     DateOnly? PeriodTo,
+    string? StatementNumber,
     string CurrencyCode,
     int TransactionCount,
     int ExistingTransactionCount,
@@ -93,6 +95,7 @@ public sealed record BankStatementListItem(
     string BankAccountDisplayName,
     string SourceFileName,
     string FileSha256,
+    string ImportSource,
     DateOnly? PeriodFrom,
     DateOnly? PeriodTo,
     string? StatementNumber,
@@ -132,3 +135,30 @@ public sealed record BankStatementPersistenceResult(
 
 /// <summary>Repository statement projection including the number of linked transactions.</summary>
 public sealed record BankStatementSummary(BankStatement Statement, int TransactionCount);
+
+/// <summary>One user-entered transaction for a manual bank statement.</summary>
+public sealed record ManualBankTransactionRequest(
+    DateOnly BookingDate,
+    DateOnly? ValueDate,
+    decimal Amount,
+    string Direction,
+    string RawDescription,
+    string? CounterpartyName,
+    string? CounterpartyIban,
+    string? MandateReference,
+    string? EndToEndId,
+    string? BankReference,
+    bool IsReversal);
+
+/// <summary>
+/// Complete manual statement entered by the user before it is finalized into
+/// the same immutable banking model used for imported statements.
+/// </summary>
+public sealed record ManualBankStatementRequest(
+    Guid BankAccountId,
+    string? StatementNumber,
+    DateOnly PeriodFrom,
+    DateOnly PeriodTo,
+    decimal? OpeningBalance,
+    decimal? ClosingBalance,
+    IReadOnlyList<ManualBankTransactionRequest> Transactions);

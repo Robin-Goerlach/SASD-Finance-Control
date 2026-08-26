@@ -46,6 +46,42 @@ public sealed class SqliteContractPersistenceTests : IDisposable
     }
 
     [Fact]
+    public async Task AddAsync_TwoContracts_KeepsBothRowsIndependent()
+    {
+        await CreateInitializer().InitializeAsync();
+        var supplier = await CreateSupplierAsync();
+        var repository = new SqliteContractRepository(_connectionFactory, _clock);
+        var first = CreateContract(await repository.ReserveNextContractNumberAsync(), supplier.Id, 49.90m);
+        var second = Contract.Create(
+            await repository.ReserveNextContractNumberAsync(),
+            supplier.Id,
+            "Business Internet",
+            "Telekommunikation",
+            "TEL-2026-02",
+            ContractStatus.Active,
+            new DateOnly(2026, 8, 1),
+            null,
+            new DateOnly(2027, 6, 30),
+            30,
+            true,
+            12,
+            79.90m,
+            "EUR",
+            ContractPaymentFrequency.Monthly,
+            new DateOnly(2026, 8, 15),
+            null);
+
+        await repository.AddAsync(first);
+        await repository.AddAsync(second);
+
+        var all = await repository.SearchAsync(new ContractSearchCriteria(null, null, null, IncludeEnded: true));
+
+        Assert.Equal(2, all.Count);
+        Assert.Contains(all, item => item.Id == first.Id);
+        Assert.Contains(all, item => item.Id == second.Id);
+    }
+
+    [Fact]
     public async Task SearchAsync_FiltersEndedContractsByDefault()
     {
         await CreateInitializer().InitializeAsync();

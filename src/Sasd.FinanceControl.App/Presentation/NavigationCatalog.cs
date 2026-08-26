@@ -5,8 +5,8 @@ namespace Sasd.FinanceControl.App.Presentation;
 /// </summary>
 /// <remarks>
 /// This is presentation metadata, not business logic. Deferred modules stay
-/// visible as roadmap placeholders while Milestone 6 adds contract and
-/// subscription lifecycle management on top of the existing financial core.
+/// visible as roadmap placeholders while Milestone 7 adds incoming invoices
+/// and stabilizes manual Banking/master-data workflows.
 /// </remarks>
 public static class NavigationCatalog
 {
@@ -17,7 +17,7 @@ public static class NavigationCatalog
                 NavigationTarget.Dashboard,
                 "Dashboard",
                 "Technischer Startpunkt und Überblick über den aktuellen Entwicklungsstand.",
-                "Milestone 6",
+                "Milestone 7",
                 IsImplemented: true),
             [NavigationTarget.Suppliers] = new(
                 NavigationTarget.Suppliers,
@@ -40,7 +40,7 @@ public static class NavigationCatalog
             [NavigationTarget.Banking] = new(
                 NavigationTarget.Banking,
                 "Banking",
-                "Bankkonten, unveränderliche CSV-Kontoauszüge, Transaktionen und Dublettenerkennung.",
+                "Bankkonten, CSV-Import und manuelle, nach Abschluss unveränderliche Kontoauszüge.",
                 "Phase 4 – Banking",
                 IsImplemented: true),
             [NavigationTarget.Payments] = new(
@@ -55,29 +55,29 @@ public static class NavigationCatalog
                 "Vertragslaufzeiten, Abonnements, Kündigungsfristen, Dokumente und erwartete Zahlungen.",
                 "Phase 6 – Verträge & Abos",
                 IsImplemented: true),
+            [NavigationTarget.Invoices] = new(
+                NavigationTarget.Invoices,
+                "Rechnungen",
+                "Eingangsrechnungen mit stabilen Positionen, Lieferantenbezug und Dokumentverknüpfungen.",
+                "Phase 7 – Rechnungen",
+                IsImplemented: true),
             [NavigationTarget.Orders] = new(
                 NavigationTarget.Orders,
                 "Bestellungen",
                 "Beschaffung, Positionen und Lieferantenbezug.",
-                "Phase 7 – Bestellungen",
-                IsImplemented: false),
-            [NavigationTarget.Invoices] = new(
-                NavigationTarget.Invoices,
-                "Rechnungen",
-                "Eingangsrechnungen, Positionen und Zahlungsstatus.",
-                "Phase 8 – Rechnungen",
+                "Phase 9 – Bestellungen",
                 IsImplemented: false),
             [NavigationTarget.Reports] = new(
                 NavigationTarget.Reports,
                 "Berichte",
                 "Fixkosten-, Lieferanten- und Kostenanalysen.",
-                "Phase 10 – Reporting",
+                "Phase 10 – Berichte & Monatskontrolle",
                 IsImplemented: false),
             [NavigationTarget.Settings] = new(
                 NavigationTarget.Settings,
                 "Einstellungen",
                 "Anwendungs- und spätere fachliche Konfiguration.",
-                "fortlaufend",
+                "spätere Ausbaustufe",
                 IsImplemented: false),
         };
 

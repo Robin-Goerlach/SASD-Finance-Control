@@ -4,6 +4,7 @@ using Sasd.FinanceControl.Application.Banking;
 using Sasd.FinanceControl.Application.Categories;
 using Sasd.FinanceControl.Application.Documents;
 using Sasd.FinanceControl.Application.Contracts;
+using Sasd.FinanceControl.Application.Invoices;
 using Sasd.FinanceControl.Application.Payments;
 using Sasd.FinanceControl.Application.Suppliers;
 using Sasd.FinanceControl.App.Presentation;
@@ -13,6 +14,7 @@ using Sasd.FinanceControl.App.Views.Contracts;
 using Sasd.FinanceControl.App.Views.Banking;
 using Sasd.FinanceControl.App.Views.MasterData;
 using Sasd.FinanceControl.App.Views.Payments;
+using Sasd.FinanceControl.App.Views.Invoices;
 
 namespace Sasd.FinanceControl.App.Views;
 
@@ -25,6 +27,7 @@ public sealed class PageViewFactory : IPageViewFactory
     private readonly BankingService _bankingService;
     private readonly PaymentAssignmentService _paymentAssignmentService;
     private readonly ContractService _contractService;
+    private readonly InvoiceService _invoiceService;
     private readonly DocumentArchiveService _documentArchiveService;
     private readonly IUserNotificationService _notifications;
     private readonly ILoggerFactory _loggerFactory;
@@ -37,6 +40,7 @@ public sealed class PageViewFactory : IPageViewFactory
         BankingService bankingService,
         PaymentAssignmentService paymentAssignmentService,
         ContractService contractService,
+        InvoiceService invoiceService,
         DocumentArchiveService documentArchiveService,
         IUserNotificationService notifications,
         ILoggerFactory loggerFactory)
@@ -47,6 +51,7 @@ public sealed class PageViewFactory : IPageViewFactory
         _bankingService = bankingService;
         _paymentAssignmentService = paymentAssignmentService;
         _contractService = contractService;
+        _invoiceService = invoiceService;
         _documentArchiveService = documentArchiveService;
         _notifications = notifications;
         _loggerFactory = loggerFactory;
@@ -87,6 +92,12 @@ public sealed class PageViewFactory : IPageViewFactory
                 _documentArchiveService,
                 _notifications,
                 _loggerFactory.CreateLogger<ContractManagementView>()),
+            NavigationTarget.Invoices => new InvoiceManagementView(
+                _invoiceService,
+                _supplierService,
+                _documentArchiveService,
+                _notifications,
+                _loggerFactory.CreateLogger<InvoiceManagementView>()),
             NavigationTarget.Documents => new DocumentArchiveView(
                 _documentArchiveService,
                 _supplierService,

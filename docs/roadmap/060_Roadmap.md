@@ -33,7 +33,10 @@
 ## Phase 4 – Bankkonten und Kontoauszüge
 
 - Bankkonto anlegen
-- Kontoauszug erfassen/importieren
+- Kontoauszug per CSV importieren
+- Kontoauszug alternativ manuell erfassen
+- manuelle Erfassung bis zum Abschluss editierbar halten
+- nach Abschluss auch manuell erfasste Daten unveränderlich behandeln
 - Transaktionen speichern
 - Dubletten erkennen
 
@@ -57,15 +60,45 @@
 
 > Erwartete Vertragszahlungen sind Prognosen und keine tatsächlichen Geldbewegungen. Der Kontoauszug bleibt der Single Point of Truth.
 
-## Phase 7 – Bestellungen und Rechnungen
+## Phase 7 – Eingangsrechnungen
+
+- Eingangsrechnungen anlegen und bearbeiten
+- SASD-interne sowie Lieferanten-Rechnungsnummern pflegen
+- Rechnungsdatum, Fälligkeit und Leistungszeitraum erfassen
+- stabile Rechnungspositionen erfassen
+- Netto-, Steuer- und Bruttobeträge deterministisch aus Positionen berechnen
+- archivierte Rechnungsdokumente verknüpfen
+- Positionen bereits technisch für spätere Projekt-/Kostenstellen-Allokationen stabil identifizieren
+
+> Der Zahlungsstatus wird in Phase 7 bewusst nicht manuell gepflegt. Er wird in Phase 8 aus den Beziehungen zu unveränderlichen Banktransaktionen abgeleitet.
+
+## Phase 8 – Zahlungsabgleich und Kostenallokation
+
+- Rechnungen mit konkreten Banktransaktionen verknüpfen
+- Teilzahlungen und Mehrfachzuordnungen unterstützen
+- Verträge und tatsächliche Zahlungen gegenüberstellen
+- Rechnungspositionen Projekten und Kostenstellen zuordnen
+- offene, teilbezahlte und bezahlte Beträge aus belastbaren Beziehungen ableiten
+
+## Phase 9 – Bestellungen
 
 - Bestellungen erfassen
-- Rechnungen erfassen
-- Zahlung zuordnen
+- Bestellpositionen verwalten
+- Lieferantenbezug herstellen
+- später Bestellung, Rechnung und Zahlung gemeinsam nachvollziehen
 
-## Phase 8 – Berichte und Monatskontrolle
+## Phase 10 – Berichte und Monatskontrolle
 
 - Fixkosten
 - offene Rechnungen
 - ungeklärte Zahlungen
 - Vertragsfristen
+- Kosten nach Lieferant, Kategorie, Projekt und Kostenstelle
+
+## Spätere Ausbaustufen
+
+- Einstellungen mit eigener Benutzeroberfläche
+- Asset-Management
+- erweiterte Bank-/Rechnungsimporte
+- Audit- und Compliance-Ausbau
+- ERP-nahe Erweiterungen

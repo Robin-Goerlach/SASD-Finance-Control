@@ -60,13 +60,15 @@ Dieses Projekt dient zunächst der internen Kontrolle und Dokumentation. Steuerl
 
 ## Empfohlener nächster Schritt
 
-1. Dokumente prüfen
-2. Datenmodell konsolidieren
-3. erstes .NET-Solution-Skeleton erzeugen
-4. Domain-Entities und Tests aufbauen
-5. danach erst UI und Persistenz implementieren
+Milestone 8 verbindet die jetzt vorhandenen Fachobjekte belastbar miteinander:
+
+1. Rechnungen konkreten Banktransaktionen zuordnen
+2. Teilzahlungen und Mehrfachzuordnungen unterstützen
+3. Verträge mit tatsächlichen Zahlungen abgleichen
+4. Rechnungspositionen Projekten und Kostenstellen zuordnen
+5. Zahlungsstatus ausschließlich aus diesen Beziehungen ableiten
 
 
 ## Aktueller Entwicklungsstand
 
-Milestone 6 ergänzt Vertrags- und Abonnementverwaltung mit Laufzeiten, Kündigungsfristen, Verlängerungsregeln, erwarteten Zahlungsprojektionen und Dokumentverknüpfungen. Importierte Bankdaten bleiben unverändert die Wahrheit über tatsächlich geflossene Zahlungen.
+Milestone 7 ergänzt Eingangsrechnungen mit stabilen Rechnungspositionen und Dokumentverknüpfungen. Kontoauszüge können neben CSV-Importen nun auch manuell erfasst und anschließend unveränderlich abgeschlossen werden. Der Zahlungsstatus von Rechnungen wird bewusst erst aus dem späteren Abgleich mit Banktransaktionen abgeleitet.

@@ -1,4 +1,5 @@
 using System.Text;
+using Sasd.FinanceControl.Application.Banking;
 using Sasd.FinanceControl.Import.Banking;
 using Xunit;
 
@@ -77,6 +78,52 @@ public sealed class CsvBankStatementFileImporterTests : IDisposable
 
         Assert.Single(result.Transactions);
         Assert.Equal("Hosting, August", result.Transactions[0].RawDescription);
+    }
+
+    [Fact]
+    public async Task ManualWriter_ThenParser_PreservesManualStatementEvidence()
+    {
+        var writer = new ManualBankStatementCsvWriter();
+        var request = new ManualBankStatementRequest(
+            Guid.NewGuid(),
+            "08/2026",
+            new DateOnly(2026, 8, 1),
+            new DateOnly(2026, 8, 31),
+            1_000m,
+            975m,
+            [
+                new ManualBankTransactionRequest(
+                    new DateOnly(2026, 8, 15),
+                    new DateOnly(2026, 8, 15),
+                    -25m,
+                    "debit",
+                    "Telekom Rechnung August",
+                    "Telekom Deutschland GmbH",
+                    "DE89370400440532013000",
+                    null,
+                    "E2E-MANUAL-1",
+                    null,
+                    false),
+            ]);
+
+        var path = await writer.WriteAsync(request, "EUR");
+        try
+        {
+            var parsed = await new CsvBankStatementFileImporter().ParseAsync(path, "EUR");
+
+            Assert.Equal("08/2026", parsed.StatementNumber);
+            Assert.Equal(1_000m, parsed.OpeningBalance);
+            Assert.Equal(975m, parsed.ClosingBalance);
+            var transaction = Assert.Single(parsed.Transactions);
+            Assert.Equal(-25m, transaction.Amount);
+            Assert.Equal("debit", transaction.Direction);
+            Assert.Equal("Telekom Deutschland GmbH", transaction.CounterpartyName);
+            Assert.Equal("E2E-MANUAL-1", transaction.EndToEndId);
+        }
+        finally
+        {
+            await writer.DeleteAsync(path);
+        }
     }
 
     public void Dispose()

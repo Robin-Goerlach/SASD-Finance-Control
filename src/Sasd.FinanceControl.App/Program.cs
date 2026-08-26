@@ -5,6 +5,7 @@ using Sasd.FinanceControl.Application.Banking;
 using Sasd.FinanceControl.Application.Categories;
 using Sasd.FinanceControl.Application.Documents;
 using Sasd.FinanceControl.Application.Contracts;
+using Sasd.FinanceControl.Application.Invoices;
 using Sasd.FinanceControl.Application.Payments;
 using Sasd.FinanceControl.Infrastructure.Documents;
 using Sasd.FinanceControl.Application.Persistence;
@@ -32,7 +33,7 @@ internal static class Program
 
     /// <summary>
     /// Starts the desktop host, validates startup prerequisites, migrates the
-    /// local database and composes all services implemented through Milestone 6.
+    /// local database and composes all services implemented through Milestone 7.
     /// </summary>
     /// <returns>Zero for a normal shutdown; non-zero for startup failure.</returns>
     [STAThread]
@@ -151,7 +152,9 @@ internal static class Program
         services.AddSingleton<IBankingRepository, SqliteBankingRepository>();
         services.AddSingleton<IPaymentAssignmentRepository, SqlitePaymentAssignmentRepository>();
         services.AddSingleton<IContractRepository, SqliteContractRepository>();
+        services.AddSingleton<IInvoiceRepository, SqliteInvoiceRepository>();
         services.AddSingleton<IBankStatementFileImporter, CsvBankStatementFileImporter>();
+        services.AddSingleton<IManualBankStatementSourceWriter, ManualBankStatementCsvWriter>();
         services.AddSingleton<IDocumentRepository, SqliteDocumentRepository>();
         services.AddSingleton<IDocumentStorage>(_ => new FileSystemDocumentStorage(paths.DocumentDirectory));
 
@@ -161,6 +164,7 @@ internal static class Program
         services.AddSingleton<BankingService>();
         services.AddSingleton<PaymentAssignmentService>();
         services.AddSingleton<ContractService>();
+        services.AddSingleton<InvoiceService>();
         services.AddSingleton<DocumentArchiveService>();
 
         services.AddSingleton<IUserNotificationService, WinFormsUserNotificationService>();

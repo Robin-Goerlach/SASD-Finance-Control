@@ -209,7 +209,9 @@ public sealed class CsvBankStatementFileImporter : IBankStatementFileImporter
 
         var periodFrom = parsedRows.Min(row => row.BookingDate);
         var periodTo = parsedRows.Max(row => row.BookingDate);
-        var (openingBalance, closingBalance) = TryReadBalances(records.Take(headerIndex).ToArray());
+        var metadataRows = records.Take(headerIndex).ToArray();
+        var (openingBalance, closingBalance) = TryReadBalances(metadataRows);
+        var statementNumber = TryReadStatementNumber(metadataRows);
 
         return new ParsedBankStatementFile(
             Path.GetFullPath(sourceFilePath),
@@ -226,6 +228,7 @@ public sealed class CsvBankStatementFileImporter : IBankStatementFileImporter
             }).Trim(),
             periodFrom,
             periodTo,
+            statementNumber,
             openingBalance,
             closingBalance,
             NormalizeCurrency(defaultCurrencyCode),
@@ -584,6 +587,26 @@ public sealed class CsvBankStatementFileImporter : IBankStatementFileImporter
         }
 
         return (opening, closing);
+    }
+
+    private static string? TryReadStatementNumber(IReadOnlyList<List<string>> metadataRows)
+    {
+        foreach (var row in metadataRows)
+        {
+            if (row.Count < 2)
+            {
+                continue;
+            }
+
+            var label = NormalizeHeader(row[0]);
+            if (label is "kontoauszugsnummer" or "auszugsnummer" or "statementnumber" or "statementno")
+            {
+                var value = NormalizeOptional(row[1]);
+                return value is { Length: > 100 } ? value[..100] : value;
+            }
+        }
+
+        return null;
     }
 
     private static (string Text, string EncodingName) Decode(byte[] bytes)

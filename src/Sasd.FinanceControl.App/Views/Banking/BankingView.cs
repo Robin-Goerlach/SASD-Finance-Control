@@ -7,8 +7,8 @@ using Sasd.FinanceControl.App.Views.MasterData;
 namespace Sasd.FinanceControl.App.Views.Banking;
 
 /// <summary>
-/// Milestone 4 Banking workspace for immutable CSV statement imports,
-/// transaction search and the existing bank-account master data.
+/// Banking workspace for immutable CSV imports, manually finalized statements,
+/// transaction search and bank-account master data.
 /// </summary>
 public sealed class BankingView : UserControl
 {
@@ -67,7 +67,7 @@ public sealed class BankingView : UserControl
         {
             AutoSize = true,
             MaximumSize = new Size(1100, 0),
-            Text = "Milestone 4: Kontoauszüge werden als unveränderliche CSV-Importe gespeichert. Die Originaldatei landet im Dokumentenarchiv; identische Transaktionen werden per SHA-256-Fingerprint wiederverwendet. Fachliche Zuordnungen werden im separaten Bereich „Zahlungszuordnung“ gepflegt.",
+            Text = "Kontoauszüge können importiert oder manuell erfasst werden. Erst beim Abschluss werden manuelle Daten unveränderlich; dabei archiviert Finance Control einen erzeugten CSV-Nachweis. Identische Transaktionen werden per SHA-256-Fingerprint wiederverwendet. Fachliche Zuordnungen bleiben im separaten Bereich „Zahlungszuordnung“.",
             Margin = new Padding(0, 0, 0, 8),
         }, 0, 0);
 
@@ -77,6 +77,9 @@ public sealed class BankingView : UserControl
         var importButton = new Button { Text = "CSV importieren …", AutoSize = true };
         importButton.Click += async (_, _) => await ImportCsvAsync();
         toolbar.Controls.Add(importButton);
+        var manualButton = new Button { Text = "Manuell erfassen …", AutoSize = true };
+        manualButton.Click += async (_, _) => await CaptureManualStatementAsync();
+        toolbar.Controls.Add(manualButton);
         var refreshButton = new Button { Text = "Aktualisieren", AutoSize = true };
         refreshButton.Click += async (_, _) => await ReloadAllAsync();
         toolbar.Controls.Add(refreshButton);
@@ -129,9 +132,11 @@ public sealed class BankingView : UserControl
         _statementGrid.AutoGenerateColumns = false;
         _statementGrid.RowHeadersVisible = false;
         _statementGrid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-        _statementGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Konto", DataPropertyName = nameof(StatementRow.Account), Width = 170 });
-        _statementGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Zeitraum", DataPropertyName = nameof(StatementRow.Period), Width = 175 });
-        _statementGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Datei", DataPropertyName = nameof(StatementRow.File), AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, MinimumWidth = 220 });
+        _statementGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Konto", DataPropertyName = nameof(StatementRow.Account), Width = 160 });
+        _statementGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Zeitraum", DataPropertyName = nameof(StatementRow.Period), Width = 170 });
+        _statementGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Auszugsnr.", DataPropertyName = nameof(StatementRow.Number), Width = 105 });
+        _statementGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Herkunft", DataPropertyName = nameof(StatementRow.Source), Width = 85 });
+        _statementGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Nachweis/Datei", DataPropertyName = nameof(StatementRow.File), AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, MinimumWidth = 200 });
         _statementGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Umsätze", DataPropertyName = nameof(StatementRow.Count), Width = 70 });
         _statementGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Importiert", DataPropertyName = nameof(StatementRow.Imported), Width = 140 });
         _statementGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "SHA-256", DataPropertyName = nameof(StatementRow.Hash), Width = 135 });
@@ -176,11 +181,14 @@ public sealed class BankingView : UserControl
         try
         {
             _accountCombo.Items.Clear();
-            _accountCombo.Items.Add(new AccountOption(null, "Alle Konten"));
+            _accountCombo.Items.Add(new AccountOption(null, "Alle Konten", null));
             foreach (var account in accounts)
             {
                 var suffix = account.IsActive ? string.Empty : " [inaktiv]";
-                _accountCombo.Items.Add(new AccountOption(account.Id, $"{account.DisplayName} – {account.Iban}{suffix}"));
+                _accountCombo.Items.Add(new AccountOption(
+                    account.Id,
+                    $"{account.DisplayName} – {account.Iban}{suffix}",
+                    account.CurrencyCode));
             }
             _accountCombo.SelectedIndex = 0;
             if (selectedId is Guid id)
@@ -218,6 +226,45 @@ public sealed class BankingView : UserControl
         catch (InvalidDataException exception) { _notifications.ShowError("CSV-Kontoauszug", exception.Message); }
         catch (Exception exception) { ReportError("Der Kontoauszug konnte nicht importiert werden.", exception); }
         finally { SetBusy(false); }
+    }
+
+    private async Task CaptureManualStatementAsync()
+    {
+        var account = _accountCombo.SelectedItem as AccountOption;
+        if (account?.Id is not Guid accountId || string.IsNullOrWhiteSpace(account.CurrencyCode))
+        {
+            _notifications.ShowError("Banking", "Bitte vor der manuellen Erfassung genau ein Bankkonto auswählen.");
+            return;
+        }
+
+        using var dialog = new ManualBankStatementDialog(accountId, account.DisplayText, account.CurrencyCode);
+        if (dialog.ShowDialog(FindForm()) != DialogResult.OK || dialog.Request is null)
+        {
+            return;
+        }
+
+        try
+        {
+            SetBusy(true);
+            var result = await _bankingService.CreateManualStatementAsync(dialog.Request, _lifetime.Token);
+            _notifications.ShowInformation(
+                "Banking",
+                result.WasAlreadyImported
+                    ? "Dieser manuell erfasste Kontoauszug war inhaltsgleich bereits vorhanden."
+                    : $"Manueller Kontoauszug abgeschlossen: {result.TransactionCount} Buchungen, {result.NewTransactionCount} neue und {result.ReusedTransactionCount} bereits bekannte Transaktionen.");
+            await ReloadAllAsync();
+        }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception)
+        {
+            ReportError("Der manuelle Kontoauszug konnte nicht abgeschlossen werden.", exception);
+        }
+        finally
+        {
+            SetBusy(false);
+        }
     }
 
     private async Task ReloadAllAsync()
@@ -260,7 +307,12 @@ public sealed class BankingView : UserControl
             _statementGrid.DataSource = items.Select(item => new StatementRow(
                 item.BankAccountDisplayName,
                 $"{item.PeriodFrom?.ToString("dd.MM.yyyy") ?? "?"} – {item.PeriodTo?.ToString("dd.MM.yyyy") ?? "?"}",
-                item.SourceFileName, item.TransactionCount, item.ImportedAtUtc.LocalDateTime.ToString("dd.MM.yyyy HH:mm"), item.FileSha256[..12] + "…")).ToList();
+                item.StatementNumber ?? string.Empty,
+                item.ImportSource.Equals("Manual", StringComparison.OrdinalIgnoreCase) ? "Manuell" : item.ImportSource,
+                item.SourceFileName,
+                item.TransactionCount,
+                item.ImportedAtUtc.LocalDateTime.ToString("dd.MM.yyyy HH:mm"),
+                item.FileSha256[..12] + "…")).ToList();
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
         catch (Exception exception) { ReportError("Kontoauszüge konnten nicht geladen werden.", exception); }
@@ -279,7 +331,7 @@ public sealed class BankingView : UserControl
         _notifications.ShowError("Banking", message + "\r\n\r\n" + exception.Message);
     }
 
-    private sealed record AccountOption(Guid? Id, string DisplayText) { public override string ToString() => DisplayText; }
+    private sealed record AccountOption(Guid? Id, string DisplayText, string? CurrencyCode) { public override string ToString() => DisplayText; }
     private sealed record TransactionRow(string Date, string Account, string Amount, string Direction, string Counterparty, string Description, bool Reversal);
-    private sealed record StatementRow(string Account, string Period, string File, int Count, string Imported, string Hash);
+    private sealed record StatementRow(string Account, string Period, string Number, string Source, string File, int Count, string Imported, string Hash);
 }

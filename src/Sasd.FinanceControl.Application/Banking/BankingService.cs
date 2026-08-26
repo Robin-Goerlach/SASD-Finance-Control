@@ -6,7 +6,7 @@ using Sasd.FinanceControl.Domain.Entities;
 namespace Sasd.FinanceControl.Application.Banking;
 
 /// <summary>
-/// Coordinates preview, immutable CSV statement import, duplicate detection and
+/// Coordinates preview, immutable statement capture, duplicate detection and
 /// read-only Banking queries.
 /// </summary>
 public sealed class BankingService
@@ -14,6 +14,7 @@ public sealed class BankingService
     private readonly IBankingRepository _bankingRepository;
     private readonly IBankAccountRepository _bankAccounts;
     private readonly IBankStatementFileImporter _fileImporter;
+    private readonly IManualBankStatementSourceWriter _manualSourceWriter;
     private readonly DocumentArchiveService _documentArchive;
     private readonly IApplicationClock _clock;
 
@@ -22,12 +23,14 @@ public sealed class BankingService
         IBankingRepository bankingRepository,
         IBankAccountRepository bankAccounts,
         IBankStatementFileImporter fileImporter,
+        IManualBankStatementSourceWriter manualSourceWriter,
         DocumentArchiveService documentArchive,
         IApplicationClock clock)
     {
         _bankingRepository = bankingRepository;
         _bankAccounts = bankAccounts;
         _fileImporter = fileImporter;
+        _manualSourceWriter = manualSourceWriter;
         _documentArchive = documentArchive;
         _clock = clock;
     }
@@ -72,6 +75,7 @@ public sealed class BankingService
             parsed.DelimiterDescription,
             parsed.PeriodFrom,
             parsed.PeriodTo,
+            parsed.StatementNumber,
             parsed.CurrencyCode,
             prepared.Count,
             rows.Count(row => row.WillReuseExistingTransaction),
@@ -83,8 +87,8 @@ public sealed class BankingService
     }
 
     /// <summary>
-    /// Imports a CSV statement. The source file is archived first; the statement
-    /// and transaction graph is then committed atomically by the Banking repository.
+    /// Imports a CSV statement. The exact source bytes are archived before the
+    /// statement and transaction graph becomes immutable Banking truth.
     /// </summary>
     public async Task<BankStatementImportResult> ImportCsvAsync(
         Guid bankAccountId,
@@ -96,63 +100,81 @@ public sealed class BankingService
             .ParseAsync(sourceFilePath, account.CurrencyCode, cancellationToken)
             .ConfigureAwait(false);
 
-        var duplicateStatement = await _bankingRepository
-            .GetStatementByFileHashAsync(account.Id, parsed.FileSha256, cancellationToken)
-            .ConfigureAwait(false);
-        if (duplicateStatement is not null)
-        {
-            return new BankStatementImportResult(
-                duplicateStatement.Id,
-                WasAlreadyImported: true,
-                parsed.Transactions.Count,
-                NewTransactionCount: 0,
-                ReusedTransactionCount: parsed.Transactions.Count,
-                duplicateStatement.OriginalDocumentId);
-        }
-
-        // The exact original bytes become a Milestone 3 archive document before
-        // the financial import is persisted. A retry safely reuses that document
-        // because the archive itself is content-addressed by SHA-256.
-        var archived = await _documentArchive.ImportAsync(
-            new ImportDocumentRequest(
-                parsed.SourceFilePath,
-                DocumentType.BankStatement,
-                parsed.PeriodTo,
-                $"Banking {parsed.ImportSource}",
-                $"Automatisch archiviert beim Kontoauszugsimport für {account.DisplayName}.",
-                SupplierId: null),
-            cancellationToken).ConfigureAwait(false);
-
-        var importedAtUtc = _clock.UtcNow;
-        var statement = BankStatement.Create(
-            account.Id,
+        return await PersistStatementAsync(
+            account,
+            parsed.SourceFilePath,
             parsed.SourceFileName,
             parsed.FileSha256,
             parsed.ImportSource,
-            archived.Document.Id,
             parsed.PeriodFrom,
             parsed.PeriodTo,
-            statementNumber: null,
+            parsed.StatementNumber,
             parsed.OpeningBalance,
             parsed.ClosingBalance,
             parsed.CurrencyCode,
-            importedAtUtc);
-
-        var prepared = PrepareTransactions(account.Id, parsed.Transactions, importedAtUtc);
-        var persistence = await _bankingRepository
-            .ImportAsync(statement, prepared, cancellationToken)
-            .ConfigureAwait(false);
-
-        return new BankStatementImportResult(
-            persistence.Statement.Id,
-            persistence.WasAlreadyImported,
-            persistence.TransactionCount,
-            persistence.NewTransactionCount,
-            persistence.ReusedTransactionCount,
-            persistence.Statement.OriginalDocumentId);
+            parsed.Transactions,
+            cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Searches statement imports and resolves readable account names.</summary>
+    /// <summary>
+    /// Finalizes a user-entered statement into the same immutable tables used by
+    /// imported CSV statements.
+    /// </summary>
+    /// <remarks>
+    /// Before persistence a deterministic CSV snapshot of the manual entry is
+    /// archived. This makes the provenance explicit without pretending that the
+    /// generated snapshot is an original bank export.
+    /// </remarks>
+    public async Task<BankStatementImportResult> CreateManualStatementAsync(
+        ManualBankStatementRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var account = await RequireBankAccountAsync(request.BankAccountId, cancellationToken).ConfigureAwait(false);
+        var normalized = NormalizeManualRequest(request, account.CurrencyCode);
+        string? temporaryFile = null;
+
+        try
+        {
+            temporaryFile = await _manualSourceWriter
+                .WriteAsync(normalized.Request, account.CurrencyCode, cancellationToken)
+                .ConfigureAwait(false);
+
+            // The writer output is deliberately parsed by the regular CSV
+            // adapter as a second validation boundary. Manual and imported data
+            // therefore reach persistence through the same transaction parser.
+            var parsed = await _fileImporter
+                .ParseAsync(temporaryFile, account.CurrencyCode, cancellationToken)
+                .ConfigureAwait(false);
+
+            return await PersistStatementAsync(
+                account,
+                parsed.SourceFilePath,
+                parsed.SourceFileName,
+                parsed.FileSha256,
+                "Manual",
+                normalized.Request.PeriodFrom,
+                normalized.Request.PeriodTo,
+                normalized.Request.StatementNumber,
+                normalized.Request.OpeningBalance,
+                normalized.Request.ClosingBalance,
+                parsed.CurrencyCode,
+                parsed.Transactions,
+                cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            if (!string.IsNullOrWhiteSpace(temporaryFile))
+            {
+                // Cleanup must still run after a cancelled import. The archived
+                // content is already safe at that point; the staging file has no
+                // business value and must not accumulate in %TEMP%.
+                await _manualSourceWriter.DeleteAsync(temporaryFile, CancellationToken.None).ConfigureAwait(false);
+            }
+        }
+    }
+
+    /// <summary>Searches statement imports/captures and resolves readable account names.</summary>
     public async Task<IReadOnlyList<BankStatementListItem>> SearchStatementsAsync(
         BankStatementSearchCriteria criteria,
         CancellationToken cancellationToken = default)
@@ -168,6 +190,7 @@ public sealed class BankingService
             names.GetValueOrDefault(summary.Statement.BankAccountId, "[unbekanntes Konto]"),
             summary.Statement.SourceFileName,
             summary.Statement.FileSha256,
+            summary.Statement.ImportSource,
             summary.Statement.PeriodFrom,
             summary.Statement.PeriodTo,
             summary.Statement.StatementNumber,
@@ -203,6 +226,158 @@ public sealed class BankingService
             transaction.BankReference,
             transaction.IsReversal,
             transaction.TransactionHash)).ToArray();
+    }
+
+    private async Task<BankStatementImportResult> PersistStatementAsync(
+        BankAccount account,
+        string sourceFilePath,
+        string sourceFileName,
+        string fileSha256,
+        string importSource,
+        DateOnly? periodFrom,
+        DateOnly? periodTo,
+        string? statementNumber,
+        decimal? openingBalance,
+        decimal? closingBalance,
+        string currencyCode,
+        IReadOnlyList<ParsedBankTransactionRow> rows,
+        CancellationToken cancellationToken)
+    {
+        var duplicateStatement = await _bankingRepository
+            .GetStatementByFileHashAsync(account.Id, fileSha256, cancellationToken)
+            .ConfigureAwait(false);
+        if (duplicateStatement is not null)
+        {
+            return new BankStatementImportResult(
+                duplicateStatement.Id,
+                WasAlreadyImported: true,
+                rows.Count,
+                NewTransactionCount: 0,
+                ReusedTransactionCount: rows.Count,
+                duplicateStatement.OriginalDocumentId);
+        }
+
+        var archived = await _documentArchive.ImportAsync(
+            new ImportDocumentRequest(
+                sourceFilePath,
+                DocumentType.BankStatement,
+                periodTo,
+                $"Banking {importSource}",
+                importSource.Equals("Manual", StringComparison.OrdinalIgnoreCase)
+                    ? $"Von SASD Finance Control erzeugter Nachweis der manuell erfassten Bankdaten für {account.DisplayName}."
+                    : $"Automatisch archiviert beim Kontoauszugsimport für {account.DisplayName}.",
+                SupplierId: null),
+            cancellationToken).ConfigureAwait(false);
+
+        var importedAtUtc = _clock.UtcNow;
+        var statement = BankStatement.Create(
+            account.Id,
+            sourceFileName,
+            fileSha256,
+            importSource,
+            archived.Document.Id,
+            periodFrom,
+            periodTo,
+            statementNumber,
+            openingBalance,
+            closingBalance,
+            currencyCode,
+            importedAtUtc);
+
+        var prepared = PrepareTransactions(account.Id, rows, importedAtUtc);
+        var persistence = await _bankingRepository
+            .ImportAsync(statement, prepared, cancellationToken)
+            .ConfigureAwait(false);
+
+        return new BankStatementImportResult(
+            persistence.Statement.Id,
+            persistence.WasAlreadyImported,
+            persistence.TransactionCount,
+            persistence.NewTransactionCount,
+            persistence.ReusedTransactionCount,
+            persistence.Statement.OriginalDocumentId);
+    }
+
+    private static ManualNormalizationResult NormalizeManualRequest(
+        ManualBankStatementRequest request,
+        string currencyCode)
+    {
+        if (request.BankAccountId == Guid.Empty)
+        {
+            throw new ArgumentException("Ein Bankkonto ist erforderlich.", nameof(request));
+        }
+        if (request.PeriodFrom > request.PeriodTo)
+        {
+            throw new ArgumentException("Der Beginn des Kontoauszugszeitraums liegt nach dem Ende.", nameof(request));
+        }
+        if (request.Transactions.Count == 0)
+        {
+            throw new ArgumentException("Ein manueller Kontoauszug benötigt mindestens eine Buchungszeile.", nameof(request));
+        }
+        if (!string.IsNullOrWhiteSpace(request.StatementNumber) && request.StatementNumber.Trim().Length > 100)
+        {
+            throw new ArgumentException("Die Kontoauszugsnummer darf höchstens 100 Zeichen enthalten.", nameof(request));
+        }
+
+        var transactions = new List<ManualBankTransactionRequest>(request.Transactions.Count);
+        foreach (var item in request.Transactions)
+        {
+            if (item.BookingDate < request.PeriodFrom || item.BookingDate > request.PeriodTo)
+            {
+                throw new ArgumentException(
+                    $"Die Buchung vom {item.BookingDate:dd.MM.yyyy} liegt außerhalb des Kontoauszugszeitraums.",
+                    nameof(request));
+            }
+            if (item.Amount == 0m)
+            {
+                throw new ArgumentException("Eine manuelle Buchung darf keinen Betrag von 0,00 haben.", nameof(request));
+            }
+            if (string.IsNullOrWhiteSpace(item.RawDescription))
+            {
+                throw new ArgumentException("Jede manuelle Buchung benötigt einen Verwendungs-/Originaltext.", nameof(request));
+            }
+
+            var direction = item.Direction.Trim().ToLowerInvariant();
+            if (direction is not ("debit" or "credit"))
+            {
+                throw new ArgumentException("Die Buchungsrichtung muss Soll oder Haben sein.", nameof(request));
+            }
+
+            var amount = direction == "debit" ? -Math.Abs(item.Amount) : Math.Abs(item.Amount);
+            transactions.Add(item with
+            {
+                Amount = amount,
+                Direction = direction,
+                RawDescription = item.RawDescription.Trim(),
+            });
+        }
+
+        if (request.OpeningBalance is decimal opening && request.ClosingBalance is decimal closing)
+        {
+            var expectedClosing = decimal.Round(
+                opening + transactions.Sum(item => item.Amount),
+                2,
+                MidpointRounding.AwayFromZero);
+            var actualClosing = decimal.Round(closing, 2, MidpointRounding.AwayFromZero);
+            if (expectedClosing != actualClosing)
+            {
+                throw new ArgumentException(
+                    $"Anfangssaldo plus Buchungen ergibt {expectedClosing:N2}, der eingegebene Endsaldo ist jedoch {actualClosing:N2}.",
+                    nameof(request));
+            }
+        }
+
+        // Force validation of the account currency shape at this boundary even
+        // though the BankAccount aggregate already guarantees it.
+        _ = currencyCode.Length == 3
+            ? currencyCode
+            : throw new ArgumentException("Die Kontowährung ist ungültig.", nameof(currencyCode));
+
+        return new ManualNormalizationResult(request with
+        {
+            StatementNumber = string.IsNullOrWhiteSpace(request.StatementNumber) ? null : request.StatementNumber.Trim(),
+            Transactions = transactions,
+        });
     }
 
     private static IReadOnlyList<BankStatementTransactionImport> PrepareTransactions(
@@ -263,4 +438,6 @@ public sealed class BankingService
 
         return result;
     }
+
+    private sealed record ManualNormalizationResult(ManualBankStatementRequest Request);
 }

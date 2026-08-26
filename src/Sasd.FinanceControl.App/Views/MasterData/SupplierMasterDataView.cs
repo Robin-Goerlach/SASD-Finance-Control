@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Sasd.FinanceControl.Application.Suppliers;
+using Sasd.FinanceControl.App.Presentation;
 using Sasd.FinanceControl.App.Services;
 
 namespace Sasd.FinanceControl.App.Views.MasterData;
@@ -33,7 +34,7 @@ public sealed class SupplierMasterDataView : UserControl
     private readonly TextBox _notesTextBox = new();
     private readonly Button _saveButton = new();
     private readonly Button _activeButton = new();
-    private Guid? _selectedId;
+    private readonly EditorSession _editorSession = new();
     private bool _selectedIsActive = true;
     private bool _loadingSelection;
 
@@ -255,6 +256,7 @@ public sealed class SupplierMasterDataView : UserControl
 
             _loadingSelection = true;
             _grid.DataSource = items.ToList();
+            _grid.CurrentCell = null;
             _grid.ClearSelection();
 
             if (selectId is Guid id)
@@ -287,15 +289,22 @@ public sealed class SupplierMasterDataView : UserControl
 
     private async Task LoadSelectedSupplierAsync()
     {
-        if (_loadingSelection || _grid.CurrentRow?.DataBoundItem is not SupplierListItem item)
+        if (_loadingSelection
+            || _grid.SelectedRows.Count != 1
+            || _grid.SelectedRows[0].DataBoundItem is not SupplierListItem item)
         {
             return;
         }
 
+        var selectionVersion = _editorSession.BeginSelectionLoad();
         try
         {
             var details = await _service.GetAsync(item.Id, _lifetime.Token);
-            _selectedId = details.Id;
+            if (!_editorSession.TryCompleteSelectionLoad(selectionVersion, details.Id))
+            {
+                return;
+            }
+
             _selectedIsActive = details.IsActive;
             _numberTextBox.Text = details.SupplierNumber;
             _nameTextBox.Text = details.SupplierName;
@@ -325,14 +334,25 @@ public sealed class SupplierMasterDataView : UserControl
 
     private void BeginNewSupplier()
     {
-        _selectedId = null;
+        // Create/Edit is explicit state now. This invalidates a supplier load
+        // that may still be awaiting SQLite while the user presses "Neu".
+        _editorSession.BeginCreate();
         _selectedIsActive = true;
         foreach (var textBox in GetEditorTextBoxes())
         {
             textBox.Clear();
         }
 
-        _grid.ClearSelection();
+        _loadingSelection = true;
+        try
+        {
+            _grid.CurrentCell = null;
+            _grid.ClearSelection();
+        }
+        finally
+        {
+            _loadingSelection = false;
+        }
         _activeButton.Enabled = false;
         _activeButton.Text = "Deaktivieren";
         _nameTextBox.Focus();
@@ -355,7 +375,7 @@ public sealed class SupplierMasterDataView : UserControl
             }
 
             Guid savedId;
-            if (_selectedId is Guid id)
+            if (_editorSession.Mode == EditorMode.Edit && _editorSession.EntityId is Guid id)
             {
                 var saved = await _service.UpdateAsync(
                     new UpdateSupplierRequest(
@@ -399,6 +419,7 @@ public sealed class SupplierMasterDataView : UserControl
                 savedId = saved.Id;
             }
 
+            _editorSession.MarkSaved(savedId);
             await LoadSuppliersAsync(savedId);
             await SelectAndLoadAsync(savedId);
         }
@@ -418,7 +439,7 @@ public sealed class SupplierMasterDataView : UserControl
     private async Task SelectAndLoadAsync(Guid id)
     {
         var details = await _service.GetAsync(id, _lifetime.Token);
-        _selectedId = id;
+        _editorSession.MarkSaved(id);
         _selectedIsActive = details.IsActive;
         _numberTextBox.Text = details.SupplierNumber;
         UpdateActiveButton();
@@ -426,7 +447,7 @@ public sealed class SupplierMasterDataView : UserControl
 
     private async Task ToggleActiveAsync()
     {
-        if (_selectedId is not Guid id)
+        if (_editorSession.EntityId is not Guid id)
         {
             return;
         }
@@ -473,7 +494,7 @@ public sealed class SupplierMasterDataView : UserControl
 
     private void UpdateActiveButton()
     {
-        _activeButton.Enabled = _selectedId.HasValue;
+        _activeButton.Enabled = _editorSession.Mode == EditorMode.Edit && _editorSession.EntityId.HasValue;
         _activeButton.Text = _selectedIsActive ? "Deaktivieren" : "Aktivieren";
     }
 

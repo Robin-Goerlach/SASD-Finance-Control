@@ -48,7 +48,7 @@ public sealed class BankStatementImportPreviewDialog : Form
             Text =
                 $"Konto: {preview.BankAccountDisplayName}   |   Datei: {preview.SourceFileName}\r\n" +
                 $"Zeitraum: {FormatDate(preview.PeriodFrom)} – {FormatDate(preview.PeriodTo)}   |   " +
-                $"Transaktionen: {preview.TransactionCount}   |   bereits bekannte Umsätze: {preview.ExistingTransactionCount}\r\n" +
+                $"Auszugsnr.: {preview.StatementNumber ?? "–"}   |   Transaktionen: {preview.TransactionCount}   |   bereits bekannte Umsätze: {preview.ExistingTransactionCount}\r\n" +
                 $"Soll gesamt: {preview.DebitTotal:N2} {preview.CurrencyCode}   |   Haben gesamt: {preview.CreditTotal:N2} {preview.CurrencyCode}\r\n" +
                 $"CSV: {preview.EncodingName}, {preview.DelimiterDescription}   |   SHA-256: {preview.FileSha256}",
             Margin = new Padding(0, 0, 0, 10),

@@ -22,11 +22,12 @@ public sealed class BankingServiceTests
             "Same source text", "Example GmbH", null, null, null, null, false);
         var importer = new FakeImporter(new ParsedBankStatementFile(
             "statement.csv", "statement.csv", new string('A', 64), "CSV", "UTF-8", "Semikolon",
-            row.BookingDate, row.BookingDate, null, null, "EUR", [row, row with { SourceRowNumber = 3 }], []));
+            row.BookingDate, row.BookingDate, null, null, null, "EUR", [row, row with { SourceRowNumber = 3 }], []));
         var service = new BankingService(
             banking,
             accounts,
             importer,
+            manualSourceWriter: null!,
             documentArchive: null!, // Preview does not touch the document archive.
             clock: new FakeClock(new DateTimeOffset(2026, 8, 26, 6, 0, 0, TimeSpan.Zero)));
 
@@ -35,6 +36,52 @@ public sealed class BankingServiceTests
         Assert.Equal(2, preview.TransactionCount);
         Assert.NotNull(banking.LastHashSet);
         Assert.Equal(2, banking.LastHashSet!.Distinct(StringComparer.Ordinal).Count());
+    }
+
+
+    [Fact]
+    public async Task CreateManualStatementAsync_BalancesDoNotReconcile_RejectsBeforeWritingEvidence()
+    {
+        var account = BankAccount.Create(
+            "Geschäftskonto", "Example Bank", "SASD GmbH",
+            "DE89370400440532013000", null, "EUR");
+        var writer = new RejectIfCalledManualWriter();
+        var service = new BankingService(
+            new CapturingBankingRepository(),
+            new FakeBankAccountRepository(account),
+            fileImporter: null!,
+            manualSourceWriter: writer,
+            documentArchive: null!,
+            clock: new FakeClock(new DateTimeOffset(2026, 8, 26, 6, 0, 0, TimeSpan.Zero)));
+
+        var request = new ManualBankStatementRequest(
+            account.Id,
+            "08/2026",
+            new DateOnly(2026, 8, 1),
+            new DateOnly(2026, 8, 31),
+            OpeningBalance: 100m,
+            ClosingBalance: 80m,
+            Transactions:
+            [
+                new ManualBankTransactionRequest(
+                    new DateOnly(2026, 8, 15),
+                    null,
+                    -10m,
+                    "debit",
+                    "Testbuchung",
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    false),
+            ]);
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(
+            () => service.CreateManualStatementAsync(request));
+
+        Assert.Contains("Endsaldo", exception.Message);
+        Assert.False(writer.WasCalled);
     }
 
     private sealed class FakeImporter : IBankStatementFileImporter
@@ -78,6 +125,24 @@ public sealed class BankingServiceTests
             => Task.FromResult(id == _account.Id ? _account : null);
         public Task<IReadOnlyList<BankAccount>> SearchAsync(string? searchText, bool includeInactive, CancellationToken cancellationToken = default)
             => Task.FromResult<IReadOnlyList<BankAccount>>([_account]);
+    }
+
+
+    private sealed class RejectIfCalledManualWriter : IManualBankStatementSourceWriter
+    {
+        public bool WasCalled { get; private set; }
+
+        public Task<string> WriteAsync(
+            ManualBankStatementRequest request,
+            string currencyCode,
+            CancellationToken cancellationToken = default)
+        {
+            WasCalled = true;
+            throw new InvalidOperationException("The balance validation should run before evidence is written.");
+        }
+
+        public Task DeleteAsync(string filePath, CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
     }
 
     private sealed class FakeClock : IApplicationClock

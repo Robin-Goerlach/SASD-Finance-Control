@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Sasd.FinanceControl.Application.BankAccounts;
+using Sasd.FinanceControl.App.Presentation;
 using Sasd.FinanceControl.App.Services;
 
 namespace Sasd.FinanceControl.App.Views.MasterData;
@@ -26,7 +27,7 @@ public sealed class BankAccountMasterDataView : UserControl
     private readonly TextBox _notesTextBox = new();
     private readonly Button _saveButton = new();
     private readonly Button _activeButton = new();
-    private Guid? _selectedId;
+    private readonly EditorSession _editorSession = new();
     private bool _selectedIsActive = true;
     private bool _loadingSelection;
 
@@ -230,6 +231,7 @@ public sealed class BankAccountMasterDataView : UserControl
 
             _loadingSelection = true;
             _grid.DataSource = items.ToList();
+            _grid.CurrentCell = null;
             _grid.ClearSelection();
             if (selectId is Guid id)
             {
@@ -260,12 +262,18 @@ public sealed class BankAccountMasterDataView : UserControl
 
     private void LoadSelectedAccount()
     {
-        if (_loadingSelection || _grid.CurrentRow?.DataBoundItem is not BankAccountItem item)
+        if (_loadingSelection
+            || _grid.SelectedRows.Count != 1
+            || _grid.SelectedRows[0].DataBoundItem is not BankAccountItem item)
         {
             return;
         }
 
-        _selectedId = item.Id;
+        var selectionVersion = _editorSession.BeginSelectionLoad();
+        if (!_editorSession.TryCompleteSelectionLoad(selectionVersion, item.Id))
+        {
+            return;
+        }
         _selectedIsActive = item.IsActive;
         _displayNameTextBox.Text = item.DisplayName;
         _bankNameTextBox.Text = item.BankName;
@@ -279,7 +287,7 @@ public sealed class BankAccountMasterDataView : UserControl
 
     private void BeginNewAccount()
     {
-        _selectedId = null;
+        _editorSession.BeginCreate();
         _selectedIsActive = true;
         _displayNameTextBox.Clear();
         _bankNameTextBox.Clear();
@@ -288,7 +296,16 @@ public sealed class BankAccountMasterDataView : UserControl
         _bicTextBox.Clear();
         _currencyTextBox.Text = "EUR";
         _notesTextBox.Clear();
-        _grid.ClearSelection();
+        _loadingSelection = true;
+        try
+        {
+            _grid.CurrentCell = null;
+            _grid.ClearSelection();
+        }
+        finally
+        {
+            _loadingSelection = false;
+        }
         _activeButton.Enabled = false;
         _displayNameTextBox.Focus();
     }
@@ -299,7 +316,7 @@ public sealed class BankAccountMasterDataView : UserControl
         {
             SetBusy(true);
             Guid savedId;
-            if (_selectedId is Guid id)
+            if (_editorSession.Mode == EditorMode.Edit && _editorSession.EntityId is Guid id)
             {
                 var item = await _service.UpdateAsync(
                     new UpdateBankAccountRequest(
@@ -329,6 +346,7 @@ public sealed class BankAccountMasterDataView : UserControl
                 savedId = item.Id;
             }
 
+            _editorSession.MarkSaved(savedId);
             await LoadAccountsAsync(savedId);
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
@@ -346,7 +364,7 @@ public sealed class BankAccountMasterDataView : UserControl
 
     private async Task ToggleActiveAsync()
     {
-        if (_selectedId is not Guid id)
+        if (_editorSession.EntityId is not Guid id)
         {
             return;
         }
@@ -374,7 +392,7 @@ public sealed class BankAccountMasterDataView : UserControl
 
     private void UpdateActiveButton()
     {
-        _activeButton.Enabled = _selectedId.HasValue;
+        _activeButton.Enabled = _editorSession.Mode == EditorMode.Edit && _editorSession.EntityId.HasValue;
         _activeButton.Text = _selectedIsActive ? "Deaktivieren" : "Aktivieren";
     }
 

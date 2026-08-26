@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Sasd.FinanceControl.Application.Contracts;
 using Sasd.FinanceControl.Application.Documents;
 using Sasd.FinanceControl.Application.Suppliers;
+using Sasd.FinanceControl.App.Presentation;
 using Sasd.FinanceControl.App.Services;
 using Sasd.FinanceControl.Domain.Entities;
 
@@ -48,7 +49,7 @@ public sealed class ContractManagementView : UserControl
     private readonly DataGridView _documentsGrid = new();
     private readonly Label _summaryLabel = new();
 
-    private Guid? _selectedContractId;
+    private readonly EditorSession _editorSession = new();
     private bool _loadingSelection;
 
     /// <summary>Initializes the contract management view.</summary>
@@ -429,15 +430,25 @@ public sealed class ContractManagementView : UserControl
                     _includeEndedCheckBox.Checked),
                 _lifetime.Token);
 
-            _contractGrid.DataSource = items
-                .Select(item => new ContractRow(
-                    item.Id,
-                    item.ContractNumber,
-                    item.Title,
-                    item.SupplierName,
-                    ToStatusText(item.Status),
-                    item.NextCancellationDeadline?.ToString("dd.MM.yyyy") ?? string.Empty))
-                .ToList();
+            _loadingSelection = true;
+            try
+            {
+                _contractGrid.DataSource = items
+                    .Select(item => new ContractRow(
+                        item.Id,
+                        item.ContractNumber,
+                        item.Title,
+                        item.SupplierName,
+                        ToStatusText(item.Status),
+                        item.NextCancellationDeadline?.ToString("dd.MM.yyyy") ?? string.Empty))
+                    .ToList();
+                _contractGrid.CurrentCell = null;
+                _contractGrid.ClearSelection();
+            }
+            finally
+            {
+                _loadingSelection = false;
+            }
 
             var active = items.Count(item => item.Status == ContractStatus.Active);
             var notices = items.Count(item => item.Status == ContractStatus.NoticeGiven);
@@ -453,7 +464,15 @@ public sealed class ContractManagementView : UserControl
 
             if (selectId is Guid id)
             {
-                SelectContractRow(id);
+                _loadingSelection = true;
+                try
+                {
+                    SelectContractRow(id);
+                }
+                finally
+                {
+                    _loadingSelection = false;
+                }
             }
             else if (_contractGrid.Rows.Count == 0)
             {
@@ -471,16 +490,22 @@ public sealed class ContractManagementView : UserControl
 
     private async Task LoadSelectedContractAsync()
     {
-        if (_loadingSelection ||
-            _contractGrid.CurrentRow?.DataBoundItem is not ContractRow row)
+        if (_loadingSelection
+            || _contractGrid.SelectedRows.Count != 1
+            || _contractGrid.SelectedRows[0].DataBoundItem is not ContractRow row)
         {
             return;
         }
 
+        var selectionVersion = _editorSession.BeginSelectionLoad();
         try
         {
-            _loadingSelection = true;
             var details = await _contractService.GetAsync(row.Id, _lifetime.Token);
+            if (!_editorSession.TryCompleteSelectionLoad(selectionVersion, details.Id))
+            {
+                return;
+            }
+
             PopulateEditor(details);
             await LoadProjectionAsync();
         }
@@ -491,15 +516,10 @@ public sealed class ContractManagementView : UserControl
         {
             ReportError("Der Vertrag konnte nicht geladen werden.", exception);
         }
-        finally
-        {
-            _loadingSelection = false;
-        }
     }
 
     private void PopulateEditor(ContractDetails details)
     {
-        _selectedContractId = details.Id;
         _numberTextBox.Text = details.ContractNumber;
         SelectSupplier(details.SupplierId);
         _titleTextBox.Text = details.Title;
@@ -529,7 +549,7 @@ public sealed class ContractManagementView : UserControl
 
     private void BeginNewContract()
     {
-        _selectedContractId = null;
+        _editorSession.BeginCreate();
         _numberTextBox.Clear();
         _titleTextBox.Clear();
         _typeTextBox.Clear();
@@ -548,7 +568,16 @@ public sealed class ContractManagementView : UserControl
         _notesTextBox.Clear();
         _documentsGrid.DataSource = null;
         _projectionGrid.DataSource = null;
-        _contractGrid.ClearSelection();
+        _loadingSelection = true;
+        try
+        {
+            _contractGrid.CurrentCell = null;
+            _contractGrid.ClearSelection();
+        }
+        finally
+        {
+            _loadingSelection = false;
+        }
         UpdateScheduleControls();
         _titleTextBox.Focus();
     }
@@ -607,7 +636,7 @@ public sealed class ContractManagementView : UserControl
                 NullIfWhiteSpace(_notesTextBox.Text));
 
             ContractDetails saved;
-            if (_selectedContractId is Guid id)
+            if (_editorSession.Mode == EditorMode.Edit && _editorSession.EntityId is Guid id)
             {
                 saved = await _contractService.UpdateAsync(
                     new UpdateContractRequest(
@@ -653,7 +682,7 @@ public sealed class ContractManagementView : UserControl
                     _lifetime.Token);
             }
 
-            _selectedContractId = saved.Id;
+            _editorSession.MarkSaved(saved.Id);
             await LoadContractsAsync(saved.Id);
             PopulateEditor(saved);
             await LoadProjectionAsync();
@@ -673,7 +702,7 @@ public sealed class ContractManagementView : UserControl
 
     private async Task LoadProjectionAsync()
     {
-        if (_selectedContractId is not Guid contractId)
+        if (_editorSession.EntityId is not Guid contractId)
         {
             _projectionGrid.DataSource = null;
             return;
@@ -706,7 +735,7 @@ public sealed class ContractManagementView : UserControl
 
     private async Task LinkDocumentAsync()
     {
-        if (_selectedContractId is not Guid contractId)
+        if (_editorSession.EntityId is not Guid contractId)
         {
             _notifications.ShowError("Verträge", "Bitte zuerst einen gespeicherten Vertrag auswählen.");
             return;
@@ -756,7 +785,7 @@ public sealed class ContractManagementView : UserControl
 
     private void ClearEditor()
     {
-        _selectedContractId = null;
+        _editorSession.Clear();
         _numberTextBox.Clear();
         _titleTextBox.Clear();
         _typeTextBox.Clear();

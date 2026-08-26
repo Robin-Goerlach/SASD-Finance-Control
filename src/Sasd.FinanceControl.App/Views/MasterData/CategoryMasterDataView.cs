@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Sasd.FinanceControl.Application.Categories;
+using Sasd.FinanceControl.App.Presentation;
 using Sasd.FinanceControl.App.Services;
 
 namespace Sasd.FinanceControl.App.Views.MasterData;
@@ -21,7 +22,7 @@ public sealed class CategoryMasterDataView : UserControl
     private readonly TextBox _descriptionTextBox = new();
     private readonly Button _saveButton = new();
     private readonly Button _activeButton = new();
-    private Guid? _selectedId;
+    private readonly EditorSession _editorSession = new();
     private bool _selectedIsActive = true;
     private bool _loadingSelection;
 
@@ -241,6 +242,7 @@ public sealed class CategoryMasterDataView : UserControl
 
             _loadingSelection = true;
             _grid.DataSource = items.ToList();
+            _grid.CurrentCell = null;
             _grid.ClearSelection();
             if (selectId is Guid id)
             {
@@ -271,12 +273,18 @@ public sealed class CategoryMasterDataView : UserControl
 
     private void LoadSelectedCategory()
     {
-        if (_loadingSelection || _grid.CurrentRow?.DataBoundItem is not CategoryItem item)
+        if (_loadingSelection
+            || _grid.SelectedRows.Count != 1
+            || _grid.SelectedRows[0].DataBoundItem is not CategoryItem item)
         {
             return;
         }
 
-        _selectedId = item.Id;
+        var selectionVersion = _editorSession.BeginSelectionLoad();
+        if (!_editorSession.TryCompleteSelectionLoad(selectionVersion, item.Id))
+        {
+            return;
+        }
         _selectedIsActive = item.IsActive;
         _nameTextBox.Text = item.Name;
         _descriptionTextBox.Text = item.Description ?? string.Empty;
@@ -291,7 +299,7 @@ public sealed class CategoryMasterDataView : UserControl
 
     private void BeginNewCategory()
     {
-        _selectedId = null;
+        _editorSession.BeginCreate();
         _selectedIsActive = true;
         _nameTextBox.Clear();
         _descriptionTextBox.Clear();
@@ -299,7 +307,16 @@ public sealed class CategoryMasterDataView : UserControl
         {
             _parentComboBox.SelectedIndex = 0;
         }
-        _grid.ClearSelection();
+        _loadingSelection = true;
+        try
+        {
+            _grid.CurrentCell = null;
+            _grid.ClearSelection();
+        }
+        finally
+        {
+            _loadingSelection = false;
+        }
         _activeButton.Enabled = false;
         _nameTextBox.Focus();
     }
@@ -312,7 +329,7 @@ public sealed class CategoryMasterDataView : UserControl
             var parentId = (_parentComboBox.SelectedItem as ParentOption)?.Id;
             Guid savedId;
 
-            if (_selectedId is Guid id)
+            if (_editorSession.Mode == EditorMode.Edit && _editorSession.EntityId is Guid id)
             {
                 var item = await _service.UpdateAsync(
                     new UpdateCategoryRequest(id, _nameTextBox.Text, NullIfWhiteSpace(_descriptionTextBox.Text), parentId),
@@ -327,6 +344,7 @@ public sealed class CategoryMasterDataView : UserControl
                 savedId = item.Id;
             }
 
+            _editorSession.MarkSaved(savedId);
             await LoadParentOptionsAsync(parentId);
             await LoadCategoriesAsync(savedId);
         }
@@ -345,7 +363,7 @@ public sealed class CategoryMasterDataView : UserControl
 
     private async Task ToggleActiveAsync()
     {
-        if (_selectedId is not Guid id)
+        if (_editorSession.EntityId is not Guid id)
         {
             return;
         }
@@ -374,7 +392,7 @@ public sealed class CategoryMasterDataView : UserControl
 
     private void UpdateActiveButton()
     {
-        _activeButton.Enabled = _selectedId.HasValue;
+        _activeButton.Enabled = _editorSession.Mode == EditorMode.Edit && _editorSession.EntityId.HasValue;
         _activeButton.Text = _selectedIsActive ? "Deaktivieren" : "Aktivieren";
     }
 

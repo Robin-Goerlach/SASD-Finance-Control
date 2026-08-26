@@ -71,6 +71,57 @@ public sealed class SqliteMasterDataPersistenceTests : IDisposable
     }
 
     [Fact]
+    public async Task SupplierRepository_AddTwoSuppliers_KeepsBothRowsIndependent()
+    {
+        // Regression for the Milestone-6 UI race: clicking "Neu" after editing
+        // a supplier must never turn the following create operation into an
+        // update of the previously selected row. Persistence is verified here
+        // independently from WinForms so a future regression is easier to
+        // localize.
+        await CreateInitializer().InitializeAsync();
+        var repository = new SqliteSupplierRepository(_connectionFactory, _clock);
+
+        var sparkasse = Supplier.Create(
+            await repository.ReserveNextSupplierNumberAsync(),
+            "Sparkasse Darmstadt",
+            "Bank");
+        await repository.AddAsync(sparkasse);
+
+        var telekom = Supplier.Create(
+            await repository.ReserveNextSupplierNumberAsync(),
+            "Telekom Deutschland GmbH",
+            "Telekommunikation");
+        await repository.AddAsync(telekom);
+
+        var all = await repository.SearchAsync(null, includeInactive: false);
+        var restoredSparkasse = await repository.GetByIdAsync(sparkasse.Id);
+
+        Assert.Equal(2, all.Count);
+        Assert.Contains(all, item => item.Id == sparkasse.Id && item.SupplierName == "Sparkasse Darmstadt");
+        Assert.Contains(all, item => item.Id == telekom.Id && item.SupplierName == "Telekom Deutschland GmbH");
+        Assert.NotNull(restoredSparkasse);
+        Assert.Equal("Sparkasse Darmstadt", restoredSparkasse!.SupplierName);
+    }
+
+    [Fact]
+    public async Task CategoryRepository_AddTwoCategories_KeepsBothRowsIndependent()
+    {
+        await CreateInitializer().InitializeAsync();
+        var repository = new SqliteCategoryRepository(_connectionFactory, _clock);
+        var banking = Category.Create("Bankgebühren");
+        var telecom = Category.Create("Telekommunikation");
+
+        await repository.AddAsync(banking);
+        await repository.AddAsync(telecom);
+
+        var all = await repository.GetAllAsync(includeInactive: false);
+
+        Assert.Equal(2, all.Count);
+        Assert.Contains(all, item => item.Id == banking.Id && item.Name == "Bankgebühren");
+        Assert.Contains(all, item => item.Id == telecom.Id && item.Name == "Telekommunikation");
+    }
+
+    [Fact]
     public async Task CategoryRepository_DuplicateSiblingName_ThrowsFriendlyException()
     {
         await CreateInitializer().InitializeAsync();
@@ -82,6 +133,36 @@ public sealed class SqliteMasterDataPersistenceTests : IDisposable
         var action = () => repository.AddAsync(Category.Create(" hosting ", parentId: parent.Id));
 
         await Assert.ThrowsAsync<DuplicateMasterDataException>(action);
+    }
+
+    [Fact]
+    public async Task BankAccountRepository_AddTwoAccounts_KeepsBothRowsIndependent()
+    {
+        await CreateInitializer().InitializeAsync();
+        var repository = new SqliteBankAccountRepository(_connectionFactory, _clock);
+        var first = BankAccount.Create(
+            "Geschäftskonto",
+            "Example Bank",
+            "SASD GmbH",
+            "DE89370400440532013000",
+            null,
+            "EUR");
+        var second = BankAccount.Create(
+            "Rücklagenkonto",
+            "Example Bank",
+            "SASD GmbH",
+            "DE12500105170648489890",
+            null,
+            "EUR");
+
+        await repository.AddAsync(first);
+        await repository.AddAsync(second);
+
+        var all = await repository.SearchAsync(null, includeInactive: false);
+
+        Assert.Equal(2, all.Count);
+        Assert.Contains(all, item => item.Id == first.Id);
+        Assert.Contains(all, item => item.Id == second.Id);
     }
 
     [Fact]
