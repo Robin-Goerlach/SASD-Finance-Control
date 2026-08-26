@@ -5,8 +5,8 @@ namespace Sasd.FinanceControl.App.Presentation;
 /// </summary>
 /// <remarks>
 /// This is presentation metadata, not business logic. Deferred modules stay
-/// visible as roadmap placeholders while Milestone 3 adds the managed document
-/// archive on top of the persistent Milestone 2 master data.
+/// visible as roadmap placeholders while Milestone 4 adds immutable bank-statement and transaction imports
+/// on top of the persistent master data and document archive.
 /// </remarks>
 public static class NavigationCatalog
 {
@@ -17,7 +17,7 @@ public static class NavigationCatalog
                 NavigationTarget.Dashboard,
                 "Dashboard",
                 "Technischer Startpunkt und Überblick über den aktuellen Entwicklungsstand.",
-                "Milestone 3",
+                "Milestone 4",
                 IsImplemented: true),
             [NavigationTarget.Suppliers] = new(
                 NavigationTarget.Suppliers,
@@ -39,9 +39,9 @@ public static class NavigationCatalog
                 IsImplemented: true),
             [NavigationTarget.Banking] = new(
                 NavigationTarget.Banking,
-                "Bankkonten",
-                "Milestone 2 verwaltet Bankkonto-Stammdaten. Kontoauszüge und unveränderliche Banktransaktionen folgen in Phase 4.",
-                "Phase 2 – Stammdaten / Phase 4 – Banking",
+                "Banking",
+                "Bankkonten, unveränderliche CSV-Kontoauszüge, Transaktionen und Dublettenerkennung.",
+                "Phase 4 – Banking",
                 IsImplemented: true),
             [NavigationTarget.Contracts] = new(
                 NavigationTarget.Contracts,

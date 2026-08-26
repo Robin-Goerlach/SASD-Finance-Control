@@ -4,6 +4,7 @@ using Sasd.FinanceControl.Application.Time;
 using Sasd.FinanceControl.App.Presentation;
 using Sasd.FinanceControl.Domain.Entities;
 using Sasd.FinanceControl.Infrastructure.Time;
+using Sasd.FinanceControl.Import;
 
 namespace Sasd.FinanceControl.Architecture.Tests;
 
@@ -28,6 +29,8 @@ public sealed class LayerDependencyTests
 
         Assert.DoesNotContain("Sasd.FinanceControl.Infrastructure", references);
         Assert.DoesNotContain("Sasd.FinanceControl.App", references);
+        Assert.DoesNotContain("Sasd.FinanceControl.Import", references);
+        Assert.DoesNotContain("Sasd.FinanceControl.Export", references);
     }
 
     [Fact]
@@ -36,6 +39,16 @@ public sealed class LayerDependencyTests
         var references = GetReferenceNames(typeof(SystemApplicationClock).Assembly);
 
         Assert.DoesNotContain("Sasd.FinanceControl.App", references);
+    }
+
+    [Fact]
+    public void ImportAdapter_MayReferenceApplicationButApplicationDoesNotReferenceImport()
+    {
+        var importReferences = GetReferenceNames(typeof(ImportAssemblyMarker).Assembly);
+        var applicationReferences = GetReferenceNames(typeof(IApplicationClock).Assembly);
+
+        Assert.Contains("Sasd.FinanceControl.Application", importReferences);
+        Assert.DoesNotContain("Sasd.FinanceControl.Import", applicationReferences);
     }
 
     [Fact]

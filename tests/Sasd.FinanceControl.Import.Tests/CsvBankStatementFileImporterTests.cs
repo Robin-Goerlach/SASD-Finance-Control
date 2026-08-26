@@ -1,0 +1,86 @@
+using System.Text;
+using Sasd.FinanceControl.Import.Banking;
+using Xunit;
+
+namespace Sasd.FinanceControl.Import.Tests;
+
+public sealed class CsvBankStatementFileImporterTests : IDisposable
+{
+    private readonly string _directory = Path.Combine(Path.GetTempPath(), "SasdFinanceCsvTests", Guid.NewGuid().ToString("N"));
+
+    public CsvBankStatementFileImporterTests() => Directory.CreateDirectory(_directory);
+
+    [Fact]
+    public async Task ParseAsync_GermanSemicolonExport_ParsesExactAmountsAndFields()
+    {
+        var path = Path.Combine(_directory, "statement.csv");
+        await File.WriteAllTextAsync(path,
+            "Buchungstag;Valutadatum;Buchungstext;Verwendungszweck;Beguenstigter/Zahlungspflichtiger;Kontonummer/IBAN;Betrag;Waehrung\n" +
+            "25.08.2026;25.08.2026;SEPA Lastschrift;Hosting August;Example GmbH;DE89370400440532013000;-1.234,56;EUR\n" +
+            "26.08.2026;;Gutschrift;Erstattung;Example AG;;42,50;EUR\n",
+            new UTF8Encoding(false));
+
+        var result = await new CsvBankStatementFileImporter().ParseAsync(path, "EUR");
+
+        Assert.Equal(2, result.Transactions.Count);
+        Assert.Equal(-1234.56m, result.Transactions[0].Amount);
+        Assert.Equal("debit", result.Transactions[0].Direction);
+        Assert.Equal("SEPA Lastschrift | Hosting August", result.Transactions[0].RawDescription);
+        Assert.Equal("DE89370400440532013000", result.Transactions[0].CounterpartyIban);
+        Assert.Equal(42.50m, result.Transactions[1].Amount);
+        Assert.Equal("credit", result.Transactions[1].Direction);
+    }
+
+    [Fact]
+    public async Task ParseAsync_PositiveAmountWithSollIndicator_NormalizesToNegativeAmount()
+    {
+        var path = Path.Combine(_directory, "direction.csv");
+        await File.WriteAllTextAsync(path,
+            "Buchungstag;Verwendungszweck;Betrag;Soll/Haben;Waehrung\n" +
+            "26.08.2026;Miete;123,45;Soll;EUR\n",
+            new UTF8Encoding(false));
+
+        var result = await new CsvBankStatementFileImporter().ParseAsync(path, "EUR");
+
+        var transaction = Assert.Single(result.Transactions);
+        Assert.Equal(-123.45m, transaction.Amount);
+        Assert.Equal("debit", transaction.Direction);
+        Assert.Contains(result.Warnings, warning => warning.Contains("Vorzeichen", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task ParseAsync_MetadataPreambleBeforeHeader_StillDetectsDelimiter()
+    {
+        var path = Path.Combine(_directory, "preamble.csv");
+        await File.WriteAllTextAsync(path,
+            "Export erstellt am 26.08.2026\n" +
+            "Buchungstag;Verwendungszweck;Betrag;Waehrung\n" +
+            "26.08.2026;Hosting;-12,34;EUR\n",
+            new UTF8Encoding(false));
+
+        var result = await new CsvBankStatementFileImporter().ParseAsync(path, "EUR");
+
+        var transaction = Assert.Single(result.Transactions);
+        Assert.Equal(-12.34m, transaction.Amount);
+        Assert.Equal("Hosting", transaction.RawDescription);
+    }
+
+    [Fact]
+    public async Task ParseAsync_QuotedCommaCsv_KeepsCommaInsideDescription()
+    {
+        var path = Path.Combine(_directory, "english.csv");
+        await File.WriteAllTextAsync(path,
+            "Booking Date,Value Date,Description,Counterparty,Amount,Currency\n" +
+            "2026-08-25,2026-08-25,\"Hosting, August\",Example Ltd,-12.34,EUR\n");
+
+        var result = await new CsvBankStatementFileImporter().ParseAsync(path, "EUR");
+
+        Assert.Single(result.Transactions);
+        Assert.Equal("Hosting, August", result.Transactions[0].RawDescription);
+    }
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_directory)) Directory.Delete(_directory, recursive: true);
+    }
+}

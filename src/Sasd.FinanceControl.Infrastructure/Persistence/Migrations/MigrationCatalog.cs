@@ -133,5 +133,121 @@ public static class MigrationCatalog
             CREATE INDEX IF NOT EXISTS ix_document_links_target
                 ON document_links (linked_entity_type, linked_entity_id);
             """),
+        new DatabaseMigration(
+            3,
+            "Milestone 4 banking",
+            """
+            CREATE TABLE IF NOT EXISTS bank_statements (
+                id TEXT NOT NULL PRIMARY KEY,
+                bank_account_id TEXT NOT NULL,
+                source_file_name TEXT NOT NULL,
+                file_sha256 TEXT NOT NULL COLLATE NOCASE,
+                import_source TEXT NOT NULL,
+                original_document_id TEXT NOT NULL,
+                period_from TEXT NULL,
+                period_to TEXT NULL,
+                statement_number TEXT NULL,
+                opening_balance TEXT NULL,
+                closing_balance TEXT NULL,
+                currency_code TEXT NOT NULL,
+                imported_at_utc TEXT NOT NULL,
+                CONSTRAINT fk_bank_statements_account
+                    FOREIGN KEY (bank_account_id) REFERENCES bank_accounts(id) ON DELETE RESTRICT,
+                CONSTRAINT fk_bank_statements_document
+                    FOREIGN KEY (original_document_id) REFERENCES documents(id) ON DELETE RESTRICT,
+                CONSTRAINT uq_bank_statements_source UNIQUE (bank_account_id, file_sha256)
+            );
+
+            CREATE INDEX IF NOT EXISTS ix_bank_statements_account
+                ON bank_statements (bank_account_id);
+            CREATE INDEX IF NOT EXISTS ix_bank_statements_period
+                ON bank_statements (period_from, period_to);
+            CREATE INDEX IF NOT EXISTS ix_bank_statements_imported
+                ON bank_statements (imported_at_utc);
+
+            CREATE TABLE IF NOT EXISTS bank_transactions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                bank_account_id TEXT NOT NULL,
+                booking_date TEXT NOT NULL,
+                value_date TEXT NULL,
+                amount_decimal TEXT NOT NULL,
+                currency_code TEXT NOT NULL,
+                direction TEXT NOT NULL CHECK (direction IN ('debit', 'credit')),
+                raw_description TEXT NOT NULL,
+                counterparty_name TEXT NULL,
+                counterparty_iban TEXT NULL,
+                mandate_reference TEXT NULL,
+                end_to_end_id TEXT NULL,
+                bank_reference TEXT NULL,
+                transaction_hash TEXT NOT NULL COLLATE NOCASE,
+                is_reversal INTEGER NOT NULL CHECK (is_reversal IN (0, 1)),
+                imported_at_utc TEXT NOT NULL,
+                CONSTRAINT fk_bank_transactions_account
+                    FOREIGN KEY (bank_account_id) REFERENCES bank_accounts(id) ON DELETE RESTRICT,
+                CONSTRAINT uq_bank_transactions_hash UNIQUE (transaction_hash)
+            );
+
+            CREATE INDEX IF NOT EXISTS ix_bank_transactions_account_date
+                ON bank_transactions (bank_account_id, booking_date);
+            CREATE INDEX IF NOT EXISTS ix_bank_transactions_booking_date
+                ON bank_transactions (booking_date);
+            CREATE INDEX IF NOT EXISTS ix_bank_transactions_counterparty
+                ON bank_transactions (counterparty_name COLLATE NOCASE);
+
+            CREATE TABLE IF NOT EXISTS bank_statement_transactions (
+                bank_statement_id TEXT NOT NULL,
+                bank_transaction_id INTEGER NOT NULL,
+                source_row_number INTEGER NOT NULL CHECK (source_row_number > 0),
+                PRIMARY KEY (bank_statement_id, source_row_number),
+                CONSTRAINT uq_bank_statement_transaction
+                    UNIQUE (bank_statement_id, bank_transaction_id),
+                CONSTRAINT fk_bank_statement_transactions_statement
+                    FOREIGN KEY (bank_statement_id) REFERENCES bank_statements(id) ON DELETE RESTRICT,
+                CONSTRAINT fk_bank_statement_transactions_transaction
+                    FOREIGN KEY (bank_transaction_id) REFERENCES bank_transactions(id) ON DELETE RESTRICT
+            );
+
+            CREATE INDEX IF NOT EXISTS ix_bank_statement_transactions_transaction
+                ON bank_statement_transactions (bank_transaction_id);
+
+            -- Banking source data is an audit trail. Enforce immutability at the
+            -- database boundary as well as in the Domain/Application layers so a
+            -- future programming mistake cannot silently rewrite imported truth.
+            CREATE TRIGGER IF NOT EXISTS trg_bank_statements_no_update
+            BEFORE UPDATE ON bank_statements
+            BEGIN
+                SELECT RAISE(ABORT, 'Imported bank statements are immutable');
+            END;
+
+            CREATE TRIGGER IF NOT EXISTS trg_bank_statements_no_delete
+            BEFORE DELETE ON bank_statements
+            BEGIN
+                SELECT RAISE(ABORT, 'Imported bank statements are immutable');
+            END;
+
+            CREATE TRIGGER IF NOT EXISTS trg_bank_transactions_no_update
+            BEFORE UPDATE ON bank_transactions
+            BEGIN
+                SELECT RAISE(ABORT, 'Imported bank transactions are immutable');
+            END;
+
+            CREATE TRIGGER IF NOT EXISTS trg_bank_transactions_no_delete
+            BEFORE DELETE ON bank_transactions
+            BEGIN
+                SELECT RAISE(ABORT, 'Imported bank transactions are immutable');
+            END;
+
+            CREATE TRIGGER IF NOT EXISTS trg_bank_statement_transactions_no_update
+            BEFORE UPDATE ON bank_statement_transactions
+            BEGIN
+                SELECT RAISE(ABORT, 'Imported bank statement relations are immutable');
+            END;
+
+            CREATE TRIGGER IF NOT EXISTS trg_bank_statement_transactions_no_delete
+            BEFORE DELETE ON bank_statement_transactions
+            BEGIN
+                SELECT RAISE(ABORT, 'Imported bank statement relations are immutable');
+            END;
+            """),
     ];
 }

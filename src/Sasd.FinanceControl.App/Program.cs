@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Sasd.FinanceControl.Application.BankAccounts;
+using Sasd.FinanceControl.Application.Banking;
 using Sasd.FinanceControl.Application.Categories;
 using Sasd.FinanceControl.Application.Documents;
 using Sasd.FinanceControl.Infrastructure.Documents;
@@ -16,6 +17,7 @@ using Sasd.FinanceControl.Infrastructure.Logging;
 using Sasd.FinanceControl.Infrastructure.Persistence;
 using Sasd.FinanceControl.Infrastructure.Persistence.Repositories;
 using Sasd.FinanceControl.Infrastructure.Time;
+using Sasd.FinanceControl.Import.Banking;
 
 namespace Sasd.FinanceControl.App;
 
@@ -28,7 +30,7 @@ internal static class Program
 
     /// <summary>
     /// Starts the desktop host, validates startup prerequisites, migrates the
-    /// local database and composes all services implemented through Milestone 3.
+    /// local database and composes all services implemented through Milestone 4.
     /// </summary>
     /// <returns>Zero for a normal shutdown; non-zero for startup failure.</returns>
     [STAThread]
@@ -144,12 +146,15 @@ internal static class Program
         services.AddSingleton<ISupplierRepository, SqliteSupplierRepository>();
         services.AddSingleton<ICategoryRepository, SqliteCategoryRepository>();
         services.AddSingleton<IBankAccountRepository, SqliteBankAccountRepository>();
+        services.AddSingleton<IBankingRepository, SqliteBankingRepository>();
+        services.AddSingleton<IBankStatementFileImporter, CsvBankStatementFileImporter>();
         services.AddSingleton<IDocumentRepository, SqliteDocumentRepository>();
         services.AddSingleton<IDocumentStorage>(_ => new FileSystemDocumentStorage(paths.DocumentDirectory));
 
         services.AddSingleton<SupplierService>();
         services.AddSingleton<CategoryService>();
         services.AddSingleton<BankAccountService>();
+        services.AddSingleton<BankingService>();
         services.AddSingleton<DocumentArchiveService>();
 
         services.AddSingleton<IUserNotificationService, WinFormsUserNotificationService>();

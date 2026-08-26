@@ -2,6 +2,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Sasd.FinanceControl.Application\Sasd.FinanceControl.Application.csproj" />
     <ProjectReference Include="..\Sasd.FinanceControl.Infrastructure\Sasd.FinanceControl.Infrastructure.csproj" />
+    <ProjectReference Include="..\Sasd.FinanceControl.Import\Sasd.FinanceControl.Import.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -3,8 +3,8 @@ using Sasd.FinanceControl.App.Presentation;
 namespace Sasd.FinanceControl.App.Views;
 
 /// <summary>
-/// Displays a truthful Milestone 3 dashboard without inventing financial
-/// figures that are not yet backed by imported bank data.
+/// Displays a truthful Milestone 4 dashboard backed by immutable imported
+/// bank data without inventing higher-level accounting figures.
 /// </summary>
 public sealed class DashboardView : UserControl
 {
@@ -24,16 +24,17 @@ public sealed class DashboardView : UserControl
         };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
 
-        layout.Controls.Add(CreateHeading("Milestone 3 – Dokumentenarchiv bereit"));
+        layout.Controls.Add(CreateHeading("Milestone 4 – Banking-Grundlage bereit"));
         layout.Controls.Add(CreateParagraph(
-            "Zusätzlich zu den persistenten Stammdaten verfügt die Anwendung jetzt über ein verwaltetes " +
-            "Dokumentenarchiv. Originaldateien werden per SHA-256 identifiziert, inhaltsadressiert gespeichert, " +
-            "nicht überschrieben und können mit Lieferanten verknüpft werden."));
+            "Zusätzlich zu Stammdaten und Dokumentenarchiv kann die Anwendung jetzt CSV-Kontoauszüge vorab prüfen, " +
+            "unveränderlich importieren und einzelne Banktransaktionen durchsuchen. Originaldateien und Importdaten " +
+            "werden über SHA-256 nachvollziehbar miteinander verbunden."));
 
         layout.Controls.Add(CreateGroup(
             "Fachlicher Leitgrundsatz",
             "Der Kontoauszug bleibt der Single Point of Truth für tatsächlich geflossene Zahlungen. " +
-            "Milestone 2 speichert noch keine Banktransaktionen; diese folgen unveränderlich in Phase 4."));
+            "Milestone 4 speichert importierte Kontoauszüge und Banktransaktionen unveränderlich; spätere fachliche " +
+            "Zuordnungen verändern diese Quelldaten nicht."));
 
         layout.Controls.Add(CreateGroup(
             "Dokumentintegrität",
@@ -47,9 +48,9 @@ public sealed class DashboardView : UserControl
 
         layout.Controls.Add(CreateGroup(
             "Noch bewusst zurückgestellt",
-            "Bankumsätze, Verträge, Bestellungen, Rechnungen und Reporting folgen in späteren Roadmap-Phasen. " +
-            "Das Dokumentenarchiv kennt ihre späteren Verknüpfungstypen, erfindet aber noch keine fachlichen Datensätze. " +
-            "Es werden weiterhin keine erfundenen Finanzkennzahlen angezeigt."));
+            "Zahlungszuordnungen, Verträge, Bestellungen, Rechnungen und Reporting folgen in späteren Roadmap-Phasen. " +
+            "Insbesondere werden Lieferanten-, Kategorien-, Projekt- oder Rechnungsbezüge noch nicht in importierte " +
+            "Banktransaktionen hineingeschrieben. Es werden weiterhin keine erfundenen Finanzkennzahlen angezeigt."));
 
         if (status is not null)
         {

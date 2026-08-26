@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <ProjectReference Include="..\Sasd.FinanceControl.Application\Sasd.FinanceControl.Application.csproj" />
     <ProjectReference Include="..\Sasd.FinanceControl.Domain\Sasd.FinanceControl.Domain.csproj" />
   </ItemGroup>
 

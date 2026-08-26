@@ -6,13 +6,13 @@ namespace Sasd.FinanceControl.App.Tests;
 public sealed class NavigationCatalogTests
 {
     [Fact]
-    public void Get_Dashboard_ReturnsImplementedMilestoneThreePage()
+    public void Get_Dashboard_ReturnsImplementedMilestoneFourPage()
     {
         var page = NavigationCatalog.Get(NavigationTarget.Dashboard);
 
         Assert.Equal("Dashboard", page.Title);
         Assert.True(page.IsImplemented);
-        Assert.Equal("Milestone 3", page.RoadmapPhase);
+        Assert.Equal("Milestone 4", page.RoadmapPhase);
     }
 
     [Theory]
@@ -24,6 +24,16 @@ public sealed class NavigationCatalogTests
         var page = NavigationCatalog.Get(target);
 
         Assert.True(page.IsImplemented);
+    }
+
+    [Fact]
+    public void Get_Banking_IsImplementedInPhaseFour()
+    {
+        var page = NavigationCatalog.Get(NavigationTarget.Banking);
+
+        Assert.True(page.IsImplemented);
+        Assert.Equal("Banking", page.Title);
+        Assert.Contains("Phase 4", page.RoadmapPhase);
     }
 
 

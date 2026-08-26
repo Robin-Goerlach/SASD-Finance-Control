@@ -62,7 +62,7 @@ public sealed class ApplicationPaths
     /// Creates the directories needed for a predictable application startup.
     /// </summary>
     /// <remarks>
-    /// SQLite remains below <see cref="DatabaseDirectory"/>. Milestone 3 now uses
+    /// SQLite remains below <see cref="DatabaseDirectory"/>. Milestone 3 and later use
     /// <see cref="DocumentDirectory"/> for immutable content-addressed files; the
     /// backup directory stays reserved for the later backup module.
     /// </remarks>

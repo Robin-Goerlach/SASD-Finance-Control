@@ -74,7 +74,7 @@ public sealed class BankAccountMasterDataView : UserControl
         {
             AutoSize = true,
             MaximumSize = new Size(900, 0),
-            Text = "Milestone 2 verwaltet hier ausschließlich Bankkonto-Stammdaten. Kontoauszüge, Umsätze und Importlogik folgen in Phase 4. Zugangsdaten, PIN/TAN oder API-Secrets werden nicht gespeichert.",
+            Text = "Hier werden ausschließlich Bankkonto-Stammdaten gepflegt. Kontoauszüge und Umsätze werden im Banking-Arbeitsbereich unveränderlich importiert. Zugangsdaten, PIN/TAN oder API-Secrets werden niemals gespeichert.",
             Margin = new Padding(0, 0, 0, 10),
         }, 0, 0);
 

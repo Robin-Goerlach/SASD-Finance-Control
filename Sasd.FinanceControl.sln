@@ -24,12 +24,18 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Sasd.FinanceControl.Archite
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Sasd.FinanceControl.Infrastructure.Tests", "tests\Sasd.FinanceControl.Infrastructure.Tests\Sasd.FinanceControl.Infrastructure.Tests.csproj", "{C1A822B1-9A7B-4DF8-B8B2-149E0AC8E7D1}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Sasd.FinanceControl.Import.Tests", "tests\Sasd.FinanceControl.Import.Tests\Sasd.FinanceControl.Import.Tests.csproj", "{D1F8A2E4-6C31-4B77-9A62-31D6A6542E44}"
+EndProject
 Global
     GlobalSection(SolutionConfigurationPlatforms) = preSolution
         Debug|Any CPU = Debug|Any CPU
         Release|Any CPU = Release|Any CPU
     EndGlobalSection
     GlobalSection(ProjectConfigurationPlatforms) = postSolution
+        {D1F8A2E4-6C31-4B77-9A62-31D6A6542E44}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+        {D1F8A2E4-6C31-4B77-9A62-31D6A6542E44}.Debug|Any CPU.Build.0 = Debug|Any CPU
+        {D1F8A2E4-6C31-4B77-9A62-31D6A6542E44}.Release|Any CPU.ActiveCfg = Release|Any CPU
+        {D1F8A2E4-6C31-4B77-9A62-31D6A6542E44}.Release|Any CPU.Build.0 = Release|Any CPU
         {B6DD223A-D1EE-45A0-8CB1-6CFF86626C08}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
         {B6DD223A-D1EE-45A0-8CB1-6CFF86626C08}.Debug|Any CPU.Build.0 = Debug|Any CPU
         {B6DD223A-D1EE-45A0-8CB1-6CFF86626C08}.Release|Any CPU.ActiveCfg = Release|Any CPU

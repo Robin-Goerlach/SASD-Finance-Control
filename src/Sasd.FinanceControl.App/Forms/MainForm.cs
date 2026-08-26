@@ -163,7 +163,7 @@ public sealed class MainForm : Form, IMainView
             AutoSize = false,
             Dock = DockStyle.Fill,
             Height = 64,
-            Text = _options.ApplicationName + Environment.NewLine + "Milestone 3",
+            Text = _options.ApplicationName + Environment.NewLine + "Milestone 4",
             TextAlign = ContentAlignment.MiddleLeft,
             Font = new Font(Font, FontStyle.Bold),
         };
@@ -172,7 +172,7 @@ public sealed class MainForm : Form, IMainView
         AddNavigationButton(panel, "Dashboard", NavigationTarget.Dashboard);
         AddNavigationButton(panel, "Lieferanten", NavigationTarget.Suppliers);
         AddNavigationButton(panel, "Kategorien", NavigationTarget.Categories);
-        AddNavigationButton(panel, "Bankkonten", NavigationTarget.Banking);
+        AddNavigationButton(panel, "Banking", NavigationTarget.Banking);
         AddNavigationButton(panel, "Verträge & Abos", NavigationTarget.Contracts);
         AddNavigationButton(panel, "Bestellungen", NavigationTarget.Orders);
         AddNavigationButton(panel, "Rechnungen", NavigationTarget.Invoices);
