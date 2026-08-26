@@ -31,7 +31,7 @@ public sealed class ApplicationPaths
     /// <summary>Gets the structured log directory.</summary>
     public string LogDirectory { get; }
 
-    /// <summary>Gets the future document archive directory.</summary>
+    /// <summary>Gets the managed immutable document archive directory.</summary>
     public string DocumentDirectory { get; }
 
     /// <summary>Gets the future backup directory.</summary>
@@ -62,9 +62,9 @@ public sealed class ApplicationPaths
     /// Creates the directories needed for a predictable application startup.
     /// </summary>
     /// <remarks>
-    /// Milestone 2 stores its SQLite database below <see cref="DatabaseDirectory"/>.
-    /// Document and backup directories are still prepared now so later modules
-    /// do not invent storage paths independently.
+    /// SQLite remains below <see cref="DatabaseDirectory"/>. Milestone 3 now uses
+    /// <see cref="DocumentDirectory"/> for immutable content-addressed files; the
+    /// backup directory stays reserved for the later backup module.
     /// </remarks>
     public void EnsureDirectoriesExist()
     {

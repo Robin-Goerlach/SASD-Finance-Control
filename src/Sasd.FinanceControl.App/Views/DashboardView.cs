@@ -3,7 +3,7 @@ using Sasd.FinanceControl.App.Presentation;
 namespace Sasd.FinanceControl.App.Views;
 
 /// <summary>
-/// Displays a truthful Milestone 2 dashboard without inventing financial
+/// Displays a truthful Milestone 3 dashboard without inventing financial
 /// figures that are not yet backed by imported bank data.
 /// </summary>
 public sealed class DashboardView : UserControl
@@ -24,11 +24,11 @@ public sealed class DashboardView : UserControl
         };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
 
-        layout.Controls.Add(CreateHeading("Milestone 2 – Stammdaten bereit"));
+        layout.Controls.Add(CreateHeading("Milestone 3 – Dokumentenarchiv bereit"));
         layout.Controls.Add(CreateParagraph(
-            "Die Anwendung verfügt jetzt über persistente Lieferanten, hierarchische Kategorien " +
-            "und Bankkonto-Stammdaten. Die Daten werden lokal in SQLite gespeichert und über " +
-            "Application Services statt aus der Benutzeroberfläche heraus verarbeitet."));
+            "Zusätzlich zu den persistenten Stammdaten verfügt die Anwendung jetzt über ein verwaltetes " +
+            "Dokumentenarchiv. Originaldateien werden per SHA-256 identifiziert, inhaltsadressiert gespeichert, " +
+            "nicht überschrieben und können mit Lieferanten verknüpft werden."));
 
         layout.Controls.Add(CreateGroup(
             "Fachlicher Leitgrundsatz",
@@ -36,14 +36,20 @@ public sealed class DashboardView : UserControl
             "Milestone 2 speichert noch keine Banktransaktionen; diese folgen unveränderlich in Phase 4."));
 
         layout.Controls.Add(CreateGroup(
+            "Dokumentintegrität",
+            "Dateiinhalt und beschreibende Metadaten sind getrennt. Der archivierte Inhalt erhält einen SHA-256-Hash " +
+            "und Read-only-Schutz; vor dem Öffnen wird geprüft, ob die gespeicherten Bytes noch unverändert sind."));
+
+        layout.Controls.Add(CreateGroup(
             "Saubere Trennung",
-            "Finanzkategorien sind weder Projekte noch Kostenstellen. Die spätere Zuordnung einzelner " +
+            "Finanzkategorien sind weiterhin weder Projekte noch Kostenstellen. Die spätere Zuordnung einzelner " +
             "Rechnungspositionen zu Projekten/Kostenstellen bleibt damit ohne Datenmodell-Trick möglich."));
 
         layout.Controls.Add(CreateGroup(
             "Noch bewusst zurückgestellt",
-            "Dokumentenarchiv, Bankumsätze, Verträge, Bestellungen, Rechnungen und Reporting folgen " +
-            "in späteren Roadmap-Phasen. Es werden weiterhin keine erfundenen Finanzkennzahlen angezeigt."));
+            "Bankumsätze, Verträge, Bestellungen, Rechnungen und Reporting folgen in späteren Roadmap-Phasen. " +
+            "Das Dokumentenarchiv kennt ihre späteren Verknüpfungstypen, erfindet aber noch keine fachlichen Datensätze. " +
+            "Es werden weiterhin keine erfundenen Finanzkennzahlen angezeigt."));
 
         if (status is not null)
         {

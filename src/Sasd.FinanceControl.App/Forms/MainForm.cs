@@ -163,7 +163,7 @@ public sealed class MainForm : Form, IMainView
             AutoSize = false,
             Dock = DockStyle.Fill,
             Height = 64,
-            Text = _options.ApplicationName + Environment.NewLine + "Milestone 2",
+            Text = _options.ApplicationName + Environment.NewLine + "Milestone 3",
             TextAlign = ContentAlignment.MiddleLeft,
             Font = new Font(Font, FontStyle.Bold),
         };

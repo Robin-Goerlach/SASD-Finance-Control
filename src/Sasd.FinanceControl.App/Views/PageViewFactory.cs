@@ -1,9 +1,11 @@
 using Microsoft.Extensions.Logging;
 using Sasd.FinanceControl.Application.BankAccounts;
 using Sasd.FinanceControl.Application.Categories;
+using Sasd.FinanceControl.Application.Documents;
 using Sasd.FinanceControl.Application.Suppliers;
 using Sasd.FinanceControl.App.Presentation;
 using Sasd.FinanceControl.App.Services;
+using Sasd.FinanceControl.App.Views.Documents;
 using Sasd.FinanceControl.App.Views.MasterData;
 
 namespace Sasd.FinanceControl.App.Views;
@@ -14,6 +16,7 @@ public sealed class PageViewFactory : IPageViewFactory
     private readonly SupplierService _supplierService;
     private readonly CategoryService _categoryService;
     private readonly BankAccountService _bankAccountService;
+    private readonly DocumentArchiveService _documentArchiveService;
     private readonly IUserNotificationService _notifications;
     private readonly ILoggerFactory _loggerFactory;
 
@@ -22,12 +25,14 @@ public sealed class PageViewFactory : IPageViewFactory
         SupplierService supplierService,
         CategoryService categoryService,
         BankAccountService bankAccountService,
+        DocumentArchiveService documentArchiveService,
         IUserNotificationService notifications,
         ILoggerFactory loggerFactory)
     {
         _supplierService = supplierService;
         _categoryService = categoryService;
         _bankAccountService = bankAccountService;
+        _documentArchiveService = documentArchiveService;
         _notifications = notifications;
         _loggerFactory = loggerFactory;
     }
@@ -52,6 +57,11 @@ public sealed class PageViewFactory : IPageViewFactory
                 _bankAccountService,
                 _notifications,
                 _loggerFactory.CreateLogger<BankAccountMasterDataView>()),
+            NavigationTarget.Documents => new DocumentArchiveView(
+                _documentArchiveService,
+                _supplierService,
+                _notifications,
+                _loggerFactory.CreateLogger<DocumentArchiveView>()),
             _ => new PlaceholderView(page),
         };
     }

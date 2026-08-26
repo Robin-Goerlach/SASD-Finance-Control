@@ -86,5 +86,52 @@ public static class MigrationCatalog
             CREATE INDEX IF NOT EXISTS ix_bank_accounts_active
                 ON bank_accounts (is_active);
             """),
+        new DatabaseMigration(
+            2,
+            "Milestone 3 document archive",
+            """
+            CREATE TABLE IF NOT EXISTS documents (
+                id TEXT NOT NULL PRIMARY KEY,
+                document_type TEXT NOT NULL,
+                original_file_name TEXT NOT NULL,
+                stored_file_name TEXT NOT NULL,
+                mime_type TEXT NOT NULL,
+                file_size INTEGER NOT NULL CHECK (file_size > 0),
+                sha256_hash TEXT NOT NULL COLLATE NOCASE,
+                storage_path TEXT NOT NULL,
+                document_date TEXT NULL,
+                source TEXT NULL,
+                notes TEXT NULL,
+                is_immutable INTEGER NOT NULL DEFAULT 1 CHECK (is_immutable = 1),
+                imported_at_utc TEXT NOT NULL,
+                metadata_updated_at_utc TEXT NOT NULL,
+                CONSTRAINT uq_documents_sha256 UNIQUE (sha256_hash),
+                CONSTRAINT uq_documents_storage_path UNIQUE (storage_path)
+            );
+
+            CREATE INDEX IF NOT EXISTS ix_documents_type
+                ON documents (document_type);
+            CREATE INDEX IF NOT EXISTS ix_documents_document_date
+                ON documents (document_date);
+            CREATE INDEX IF NOT EXISTS ix_documents_imported_at
+                ON documents (imported_at_utc);
+
+            CREATE TABLE IF NOT EXISTS document_links (
+                id TEXT NOT NULL PRIMARY KEY,
+                document_id TEXT NOT NULL,
+                linked_entity_type TEXT NOT NULL,
+                linked_entity_id TEXT NOT NULL,
+                created_at_utc TEXT NOT NULL,
+                CONSTRAINT fk_document_links_document
+                    FOREIGN KEY (document_id) REFERENCES documents(id) ON DELETE RESTRICT,
+                CONSTRAINT uq_document_links_target
+                    UNIQUE (document_id, linked_entity_type, linked_entity_id)
+            );
+
+            CREATE INDEX IF NOT EXISTS ix_document_links_document
+                ON document_links (document_id);
+            CREATE INDEX IF NOT EXISTS ix_document_links_target
+                ON document_links (linked_entity_type, linked_entity_id);
+            """),
     ];
 }

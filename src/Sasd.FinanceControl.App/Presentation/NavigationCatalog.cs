@@ -5,8 +5,8 @@ namespace Sasd.FinanceControl.App.Presentation;
 /// </summary>
 /// <remarks>
 /// This is presentation metadata, not business logic. Deferred modules stay
-/// visible as roadmap placeholders while Milestone 2 master-data pages are
-/// connected to real application services and SQLite persistence.
+/// visible as roadmap placeholders while Milestone 3 adds the managed document
+/// archive on top of the persistent Milestone 2 master data.
 /// </remarks>
 public static class NavigationCatalog
 {
@@ -17,7 +17,7 @@ public static class NavigationCatalog
                 NavigationTarget.Dashboard,
                 "Dashboard",
                 "Technischer Startpunkt und Überblick über den aktuellen Entwicklungsstand.",
-                "Milestone 2",
+                "Milestone 3",
                 IsImplemented: true),
             [NavigationTarget.Suppliers] = new(
                 NavigationTarget.Suppliers,
@@ -34,9 +34,9 @@ public static class NavigationCatalog
             [NavigationTarget.Documents] = new(
                 NavigationTarget.Documents,
                 "Dokumente",
-                "Revisionsnahe Ablage, Hashes und Verknüpfungen.",
+                "Inhaltsadressierte, unveränderliche Ablage mit SHA-256, Integritätsprüfung und Verknüpfungen.",
                 "Phase 3 – Dokumentenarchiv",
-                IsImplemented: false),
+                IsImplemented: true),
             [NavigationTarget.Banking] = new(
                 NavigationTarget.Banking,
                 "Bankkonten",
