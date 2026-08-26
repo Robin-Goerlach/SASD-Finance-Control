@@ -1,18 +1,29 @@
-using Xunit;
 using Sasd.FinanceControl.App.Presentation;
+using Xunit;
 
 namespace Sasd.FinanceControl.App.Tests;
 
 public sealed class NavigationCatalogTests
 {
     [Fact]
-    public void Get_Dashboard_ReturnsImplementedMilestoneOnePage()
+    public void Get_Dashboard_ReturnsImplementedMilestoneTwoPage()
     {
         var page = NavigationCatalog.Get(NavigationTarget.Dashboard);
 
         Assert.Equal("Dashboard", page.Title);
         Assert.True(page.IsImplemented);
-        Assert.Equal("Milestone 1", page.RoadmapPhase);
+        Assert.Equal("Milestone 2", page.RoadmapPhase);
+    }
+
+    [Theory]
+    [InlineData(NavigationTarget.Suppliers)]
+    [InlineData(NavigationTarget.Categories)]
+    [InlineData(NavigationTarget.Banking)]
+    public void Get_MasterDataPage_IsImplemented(NavigationTarget target)
+    {
+        var page = NavigationCatalog.Get(target);
+
+        Assert.True(page.IsImplemented);
     }
 
     [Fact]

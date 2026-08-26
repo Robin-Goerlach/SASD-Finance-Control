@@ -22,6 +22,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Sasd.FinanceControl.App.Tes
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Sasd.FinanceControl.Architecture.Tests", "tests\Sasd.FinanceControl.Architecture.Tests\Sasd.FinanceControl.Architecture.Tests.csproj", "{2F28B097-6800-4456-93D8-82A100D4FF77}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Sasd.FinanceControl.Infrastructure.Tests", "tests\Sasd.FinanceControl.Infrastructure.Tests\Sasd.FinanceControl.Infrastructure.Tests.csproj", "{C1A822B1-9A7B-4DF8-B8B2-149E0AC8E7D1}"
+EndProject
 Global
     GlobalSection(SolutionConfigurationPlatforms) = preSolution
         Debug|Any CPU = Debug|Any CPU
@@ -68,6 +70,10 @@ Global
         {2F28B097-6800-4456-93D8-82A100D4FF77}.Debug|Any CPU.Build.0 = Debug|Any CPU
         {2F28B097-6800-4456-93D8-82A100D4FF77}.Release|Any CPU.ActiveCfg = Release|Any CPU
         {2F28B097-6800-4456-93D8-82A100D4FF77}.Release|Any CPU.Build.0 = Release|Any CPU
+        {C1A822B1-9A7B-4DF8-B8B2-149E0AC8E7D1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+        {C1A822B1-9A7B-4DF8-B8B2-149E0AC8E7D1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+        {C1A822B1-9A7B-4DF8-B8B2-149E0AC8E7D1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+        {C1A822B1-9A7B-4DF8-B8B2-149E0AC8E7D1}.Release|Any CPU.Build.0 = Release|Any CPU
     EndGlobalSection
     GlobalSection(SolutionProperties) = preSolution
         HideSolutionNode = FALSE

@@ -1,0 +1,58 @@
+using Microsoft.Extensions.Logging;
+using Sasd.FinanceControl.Application.BankAccounts;
+using Sasd.FinanceControl.Application.Categories;
+using Sasd.FinanceControl.Application.Suppliers;
+using Sasd.FinanceControl.App.Presentation;
+using Sasd.FinanceControl.App.Services;
+using Sasd.FinanceControl.App.Views.MasterData;
+
+namespace Sasd.FinanceControl.App.Views;
+
+/// <summary>Default factory for top-level WinForms views.</summary>
+public sealed class PageViewFactory : IPageViewFactory
+{
+    private readonly SupplierService _supplierService;
+    private readonly CategoryService _categoryService;
+    private readonly BankAccountService _bankAccountService;
+    private readonly IUserNotificationService _notifications;
+    private readonly ILoggerFactory _loggerFactory;
+
+    /// <summary>Initializes the factory and shared application services.</summary>
+    public PageViewFactory(
+        SupplierService supplierService,
+        CategoryService categoryService,
+        BankAccountService bankAccountService,
+        IUserNotificationService notifications,
+        ILoggerFactory loggerFactory)
+    {
+        _supplierService = supplierService;
+        _categoryService = categoryService;
+        _bankAccountService = bankAccountService;
+        _notifications = notifications;
+        _loggerFactory = loggerFactory;
+    }
+
+    /// <inheritdoc />
+    public Control Create(PageDescriptor page, ShellStatus? shellStatus)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return page.Target switch
+        {
+            NavigationTarget.Dashboard => new DashboardView(page, shellStatus),
+            NavigationTarget.Suppliers => new SupplierMasterDataView(
+                _supplierService,
+                _notifications,
+                _loggerFactory.CreateLogger<SupplierMasterDataView>()),
+            NavigationTarget.Categories => new CategoryMasterDataView(
+                _categoryService,
+                _notifications,
+                _loggerFactory.CreateLogger<CategoryMasterDataView>()),
+            NavigationTarget.Banking => new BankAccountMasterDataView(
+                _bankAccountService,
+                _notifications,
+                _loggerFactory.CreateLogger<BankAccountMasterDataView>()),
+            _ => new PlaceholderView(page),
+        };
+    }
+}

@@ -15,6 +15,7 @@ namespace Sasd.FinanceControl.App.Forms;
 public sealed class MainForm : Form, IMainView
 {
     private readonly FinanceControlOptions _options;
+    private readonly IPageViewFactory _pageViewFactory;
     private readonly Panel _contentPanel;
     private readonly Label _pageTitleLabel;
     private readonly ToolStripStatusLabel _environmentStatusLabel;
@@ -23,9 +24,10 @@ public sealed class MainForm : Form, IMainView
     private ShellStatus? _shellStatus;
 
     /// <summary>Initializes the application shell.</summary>
-    public MainForm(FinanceControlOptions options)
+    public MainForm(FinanceControlOptions options, IPageViewFactory pageViewFactory)
     {
         _options = options;
+        _pageViewFactory = pageViewFactory;
 
         Text = options.ApplicationName;
         StartPosition = FormStartPosition.CenterScreen;
@@ -121,9 +123,7 @@ public sealed class MainForm : Form, IMainView
 
         _contentPanel.Controls.Clear();
 
-        Control nextView = page.Target == NavigationTarget.Dashboard
-            ? new DashboardView(page, _shellStatus)
-            : new PlaceholderView(page);
+        var nextView = _pageViewFactory.Create(page, _shellStatus);
 
         nextView.Dock = DockStyle.Fill;
         _contentPanel.Controls.Add(nextView);
@@ -146,12 +146,12 @@ public sealed class MainForm : Form, IMainView
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 11,
+            RowCount = 12,
             Padding = new Padding(12),
         };
         panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
         panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 64F));
-        for (var index = 0; index < 9; index++)
+        for (var index = 0; index < 10; index++)
         {
             panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 46F));
         }
@@ -163,15 +163,16 @@ public sealed class MainForm : Form, IMainView
             AutoSize = false,
             Dock = DockStyle.Fill,
             Height = 64,
-            Text = _options.ApplicationName + Environment.NewLine + "Milestone 1",
+            Text = _options.ApplicationName + Environment.NewLine + "Milestone 2",
             TextAlign = ContentAlignment.MiddleLeft,
             Font = new Font(Font, FontStyle.Bold),
         };
         panel.Controls.Add(brandLabel);
 
         AddNavigationButton(panel, "Dashboard", NavigationTarget.Dashboard);
-        AddNavigationButton(panel, "Banking", NavigationTarget.Banking);
         AddNavigationButton(panel, "Lieferanten", NavigationTarget.Suppliers);
+        AddNavigationButton(panel, "Kategorien", NavigationTarget.Categories);
+        AddNavigationButton(panel, "Bankkonten", NavigationTarget.Banking);
         AddNavigationButton(panel, "Verträge & Abos", NavigationTarget.Contracts);
         AddNavigationButton(panel, "Bestellungen", NavigationTarget.Orders);
         AddNavigationButton(panel, "Rechnungen", NavigationTarget.Invoices);

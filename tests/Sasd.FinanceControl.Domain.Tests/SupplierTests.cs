@@ -1,45 +1,63 @@
-using Xunit;
 using Sasd.FinanceControl.Domain.Entities;
+using Xunit;
 
 namespace Sasd.FinanceControl.Domain.Tests;
 
 public sealed class SupplierTests
 {
     [Fact]
-    public void Constructor_WithValidValues_NormalizesAndActivatesSupplier()
+    public void Create_WithValidValues_NormalizesAndActivatesSupplier()
     {
-        // Arrange / Act
-        var supplier = new Supplier("  Example Hosting GmbH  ", "  Hosting  ");
+        var supplier = Supplier.Create(
+            " SUP-000001 ",
+            "  Example Hosting GmbH  ",
+            "  Hosting  ",
+            email: "info@example.test",
+            countryCode: " de ",
+            paymentTermsDays: 14);
 
-        // Assert
+        Assert.NotEqual(Guid.Empty, supplier.Id);
+        Assert.Equal("SUP-000001", supplier.SupplierNumber);
         Assert.Equal("Example Hosting GmbH", supplier.SupplierName);
         Assert.Equal("Hosting", supplier.SupplierType);
+        Assert.Equal("DE", supplier.CountryCode);
+        Assert.Equal(14, supplier.PaymentTermsDays);
         Assert.True(supplier.IsActive);
     }
 
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
-    public void Constructor_WithoutName_ThrowsArgumentException(string invalidName)
+    public void Create_WithoutName_ThrowsArgumentException(string invalidName)
     {
-        // Act
-        var action = () => new Supplier(invalidName, "Hosting");
+        var action = () => Supplier.Create("SUP-000001", invalidName, "Hosting");
 
-        // Assert
         var exception = Assert.Throws<ArgumentException>(action);
         Assert.Equal("supplierName", exception.ParamName);
     }
 
     [Fact]
-    public void Deactivate_ActiveSupplier_MarksSupplierInactive()
+    public void Create_WithInvalidEmail_ThrowsArgumentException()
     {
-        // Arrange
-        var supplier = new Supplier("Example Hosting GmbH", "Hosting");
+        var action = () => Supplier.Create(
+            "SUP-000001",
+            "Example Hosting GmbH",
+            "Hosting",
+            email: "not-an-email");
 
-        // Act
+        var exception = Assert.Throws<ArgumentException>(action);
+        Assert.Equal("email", exception.ParamName);
+    }
+
+    [Fact]
+    public void DeactivateAndActivate_PreserveEntityAndToggleStatus()
+    {
+        var supplier = Supplier.Create("SUP-000001", "Example Hosting GmbH", "Hosting");
+
         supplier.Deactivate();
-
-        // Assert
         Assert.False(supplier.IsActive);
+
+        supplier.Activate();
+        Assert.True(supplier.IsActive);
     }
 }

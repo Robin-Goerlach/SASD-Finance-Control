@@ -3,8 +3,8 @@ using Sasd.FinanceControl.App.Presentation;
 namespace Sasd.FinanceControl.App.Views;
 
 /// <summary>
-/// Displays the Milestone 1 technical dashboard without inventing financial
-/// figures that are not yet backed by persisted data.
+/// Displays a truthful Milestone 2 dashboard without inventing financial
+/// figures that are not yet backed by imported bank data.
 /// </summary>
 public sealed class DashboardView : UserControl
 {
@@ -12,7 +12,6 @@ public sealed class DashboardView : UserControl
     public DashboardView(PageDescriptor page, ShellStatus? status)
     {
         ArgumentNullException.ThrowIfNull(page);
-
         AutoScroll = true;
 
         var layout = new TableLayoutPanel
@@ -25,22 +24,26 @@ public sealed class DashboardView : UserControl
         };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
 
-        layout.Controls.Add(CreateHeading("Anwendungsschale bereit"));
+        layout.Controls.Add(CreateHeading("Milestone 2 – Stammdaten bereit"));
         layout.Controls.Add(CreateParagraph(
-            "Milestone 1 schafft die technische Grundlage: WinForms-Host, Navigation, " +
-            "Konfiguration, Dependency Injection, strukturiertes Logging, Fehlergrenzen " +
-            "und Teststruktur."));
+            "Die Anwendung verfügt jetzt über persistente Lieferanten, hierarchische Kategorien " +
+            "und Bankkonto-Stammdaten. Die Daten werden lokal in SQLite gespeichert und über " +
+            "Application Services statt aus der Benutzeroberfläche heraus verarbeitet."));
 
         layout.Controls.Add(CreateGroup(
             "Fachlicher Leitgrundsatz",
-            "Der Kontoauszug ist der Single Point of Truth für tatsächlich geflossene Zahlungen. " +
-            "Importierte Banktransaktionen werden später nicht verändert; fachliche Zuordnungen " +
-            "werden separat gespeichert."));
+            "Der Kontoauszug bleibt der Single Point of Truth für tatsächlich geflossene Zahlungen. " +
+            "Milestone 2 speichert noch keine Banktransaktionen; diese folgen unveränderlich in Phase 4."));
 
         layout.Controls.Add(CreateGroup(
-            "Noch bewusst ohne Fachdaten",
-            "Es werden in Milestone 1 keine Beispielumsätze oder erfundenen Kennzahlen angezeigt. " +
-            "Lieferanten, Dokumente, Banking, Verträge, Bestellungen und Rechnungen folgen gemäß Roadmap."));
+            "Saubere Trennung",
+            "Finanzkategorien sind weder Projekte noch Kostenstellen. Die spätere Zuordnung einzelner " +
+            "Rechnungspositionen zu Projekten/Kostenstellen bleibt damit ohne Datenmodell-Trick möglich."));
+
+        layout.Controls.Add(CreateGroup(
+            "Noch bewusst zurückgestellt",
+            "Dokumentenarchiv, Bankumsätze, Verträge, Bestellungen, Rechnungen und Reporting folgen " +
+            "in späteren Roadmap-Phasen. Es werden weiterhin keine erfundenen Finanzkennzahlen angezeigt."));
 
         if (status is not null)
         {
@@ -55,26 +58,22 @@ public sealed class DashboardView : UserControl
     }
 
     private Label CreateHeading(string text)
-    {
-        return new Label
+        => new()
         {
             AutoSize = true,
             Font = new Font(Font, FontStyle.Bold),
             Text = text,
             Margin = new Padding(0, 0, 0, 8),
         };
-    }
 
     private static Label CreateParagraph(string text)
-    {
-        return new Label
+        => new()
         {
             AutoSize = true,
             MaximumSize = new Size(850, 0),
             Text = text,
             Margin = new Padding(0, 0, 0, 18),
         };
-    }
 
     private static GroupBox CreateGroup(string title, string text)
     {

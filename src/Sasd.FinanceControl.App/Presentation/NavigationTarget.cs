@@ -8,6 +8,7 @@ public enum NavigationTarget
     Dashboard,
     Banking,
     Suppliers,
+    Categories,
     Contracts,
     Orders,
     Invoices,

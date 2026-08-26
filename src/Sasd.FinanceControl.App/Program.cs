@@ -1,11 +1,18 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Sasd.FinanceControl.Application.BankAccounts;
+using Sasd.FinanceControl.Application.Categories;
+using Sasd.FinanceControl.Application.Persistence;
+using Sasd.FinanceControl.Application.Suppliers;
 using Sasd.FinanceControl.Application.Time;
 using Sasd.FinanceControl.App.Configuration;
 using Sasd.FinanceControl.App.Forms;
 using Sasd.FinanceControl.App.Presentation;
 using Sasd.FinanceControl.App.Services;
+using Sasd.FinanceControl.App.Views;
 using Sasd.FinanceControl.Infrastructure.Logging;
+using Sasd.FinanceControl.Infrastructure.Persistence;
+using Sasd.FinanceControl.Infrastructure.Persistence.Repositories;
 using Sasd.FinanceControl.Infrastructure.Time;
 
 namespace Sasd.FinanceControl.App;
@@ -18,8 +25,8 @@ internal static class Program
     private const string SingleInstanceMutexName = "Local\\SASD.FinanceControl.Application";
 
     /// <summary>
-    /// Starts the desktop host, validates startup prerequisites and composes all
-    /// Milestone 1 services.
+    /// Starts the desktop host, validates startup prerequisites, migrates the
+    /// local database and composes all Milestone 2 services.
     /// </summary>
     /// <returns>Zero for a normal shutdown; non-zero for startup failure.</returns>
     [STAThread]
@@ -68,10 +75,20 @@ internal static class Program
                 .CreateLogger("Startup");
 
             logger.LogInformation(
-                "Starting {ApplicationName} in {EnvironmentName}. DataRoot={DataRoot}",
+                "Starting {ApplicationName} in {EnvironmentName}. DataRoot={DataRoot}; Database={DatabaseFile}",
                 options.ApplicationName,
                 options.EnvironmentName,
-                paths.DataRoot);
+                paths.DataRoot,
+                paths.DatabaseFilePath);
+
+            // Database creation/migration happens before the main form appears.
+            // If persistence cannot be made trustworthy, startup fails instead
+            // of presenting a UI that would only fail later while saving data.
+            serviceProvider
+                .GetRequiredService<IDatabaseInitializer>()
+                .InitializeAsync()
+                .GetAwaiter()
+                .GetResult();
 
             var globalExceptionHandler = serviceProvider.GetRequiredService<GlobalExceptionHandler>();
             globalExceptionHandler.Register();
@@ -89,7 +106,7 @@ internal static class Program
         {
             // Startup is a deliberate top-level exception boundary. We try the
             // configured logger first; StartupFailureReporter remains usable
-            // even when configuration or logging itself failed to initialize.
+            // even when configuration, persistence or logging failed.
             TryLogStartupFailure(serviceProvider, exception);
             StartupFailureReporter.Report(exception);
             return 1;
@@ -120,9 +137,19 @@ internal static class Program
         // composition root. Application/Domain code remains independent from
         // the desktop host and from concrete infrastructure.
         services.AddSingleton<IApplicationClock, SystemApplicationClock>();
+        services.AddSingleton(new SqliteConnectionFactory(paths.DatabaseFilePath));
+        services.AddSingleton<IDatabaseInitializer, SqliteDatabaseInitializer>();
+        services.AddSingleton<ISupplierRepository, SqliteSupplierRepository>();
+        services.AddSingleton<ICategoryRepository, SqliteCategoryRepository>();
+        services.AddSingleton<IBankAccountRepository, SqliteBankAccountRepository>();
+
+        services.AddSingleton<SupplierService>();
+        services.AddSingleton<CategoryService>();
+        services.AddSingleton<BankAccountService>();
 
         services.AddSingleton<IUserNotificationService, WinFormsUserNotificationService>();
         services.AddSingleton<GlobalExceptionHandler>();
+        services.AddSingleton<IPageViewFactory, PageViewFactory>();
 
         services.AddSingleton<MainForm>();
         services.AddSingleton<IMainView>(provider => provider.GetRequiredService<MainForm>());

@@ -4,8 +4,9 @@ namespace Sasd.FinanceControl.App.Presentation;
 /// Centralizes the labels and roadmap status for shell navigation.
 /// </summary>
 /// <remarks>
-/// This is presentation metadata, not business logic. Future modules can later
-/// replace placeholder pages without changing the navigation contract.
+/// This is presentation metadata, not business logic. Deferred modules stay
+/// visible as roadmap placeholders while Milestone 2 master-data pages are
+/// connected to real application services and SQLite persistence.
 /// </remarks>
 public static class NavigationCatalog
 {
@@ -16,14 +17,20 @@ public static class NavigationCatalog
                 NavigationTarget.Dashboard,
                 "Dashboard",
                 "Technischer Startpunkt und Überblick über den aktuellen Entwicklungsstand.",
-                "Milestone 1",
+                "Milestone 2",
                 IsImplemented: true),
             [NavigationTarget.Suppliers] = new(
                 NavigationTarget.Suppliers,
                 "Lieferanten",
-                "Lieferantenstammdaten und Geschäftsbeziehungen.",
+                "Persistente Lieferantenstammdaten mit Suche, Bearbeitung und Aktivstatus.",
                 "Phase 2 – Stammdaten",
-                IsImplemented: false),
+                IsImplemented: true),
+            [NavigationTarget.Categories] = new(
+                NavigationTarget.Categories,
+                "Kategorien",
+                "Hierarchische Finanz- und Kostenkategorien mit Zyklenschutz.",
+                "Phase 2 – Stammdaten",
+                IsImplemented: true),
             [NavigationTarget.Documents] = new(
                 NavigationTarget.Documents,
                 "Dokumente",
@@ -32,10 +39,10 @@ public static class NavigationCatalog
                 IsImplemented: false),
             [NavigationTarget.Banking] = new(
                 NavigationTarget.Banking,
-                "Banking",
-                "Kontoauszüge und unveränderliche Banktransaktionen.",
-                "Phase 4 – Banking",
-                IsImplemented: false),
+                "Bankkonten",
+                "Milestone 2 verwaltet Bankkonto-Stammdaten. Kontoauszüge und unveränderliche Banktransaktionen folgen in Phase 4.",
+                "Phase 2 – Stammdaten / Phase 4 – Banking",
+                IsImplemented: true),
             [NavigationTarget.Contracts] = new(
                 NavigationTarget.Contracts,
                 "Verträge & Abos",
@@ -63,19 +70,12 @@ public static class NavigationCatalog
             [NavigationTarget.Settings] = new(
                 NavigationTarget.Settings,
                 "Einstellungen",
-                "Anwendungs- und später fachliche Stammdatenkonfiguration.",
+                "Anwendungs- und spätere fachliche Konfiguration.",
                 "fortlaufend",
                 IsImplemented: false),
         };
 
-    /// <summary>
-    /// Gets the descriptor for a navigation target.
-    /// </summary>
-    /// <param name="target">Requested destination.</param>
-    /// <returns>Descriptor known to the shell.</returns>
-    /// <exception cref="ArgumentOutOfRangeException">
-    /// Thrown when the enum value is not registered.
-    /// </exception>
+    /// <summary>Gets the descriptor for a navigation target.</summary>
     public static PageDescriptor Get(NavigationTarget target)
     {
         if (Pages.TryGetValue(target, out var descriptor))

@@ -22,8 +22,11 @@ public sealed class ApplicationPaths
     /// <summary>Gets the application's writable root directory.</summary>
     public string DataRoot { get; }
 
-    /// <summary>Gets the future database directory.</summary>
+    /// <summary>Gets the database directory.</summary>
     public string DatabaseDirectory { get; }
+
+    /// <summary>Gets the SQLite database file used by the local application.</summary>
+    public string DatabaseFilePath => Path.Combine(DatabaseDirectory, "finance-control.db");
 
     /// <summary>Gets the structured log directory.</summary>
     public string LogDirectory { get; }
@@ -59,9 +62,9 @@ public sealed class ApplicationPaths
     /// Creates the directories needed for a predictable application startup.
     /// </summary>
     /// <remarks>
-    /// Milestone 1 does not create a database or document files. It only
-    /// prepares stable writable locations so later milestones do not invent
-    /// storage paths independently.
+    /// Milestone 2 stores its SQLite database below <see cref="DatabaseDirectory"/>.
+    /// Document and backup directories are still prepared now so later modules
+    /// do not invent storage paths independently.
     /// </remarks>
     public void EnsureDirectoriesExist()
     {
