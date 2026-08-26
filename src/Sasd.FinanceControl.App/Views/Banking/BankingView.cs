@@ -67,7 +67,7 @@ public sealed class BankingView : UserControl
         {
             AutoSize = true,
             MaximumSize = new Size(1100, 0),
-            Text = "Milestone 4: Kontoauszüge werden als unveränderliche CSV-Importe gespeichert. Die Originaldatei landet im Dokumentenarchiv; identische Transaktionen werden per SHA-256-Fingerprint wiederverwendet. Fachliche Zuordnungen folgen erst in Milestone 5.",
+            Text = "Milestone 4: Kontoauszüge werden als unveränderliche CSV-Importe gespeichert. Die Originaldatei landet im Dokumentenarchiv; identische Transaktionen werden per SHA-256-Fingerprint wiederverwendet. Fachliche Zuordnungen werden im separaten Bereich „Zahlungszuordnung“ gepflegt.",
             Margin = new Padding(0, 0, 0, 8),
         }, 0, 0);
 

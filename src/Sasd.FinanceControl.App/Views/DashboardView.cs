@@ -3,8 +3,8 @@ using Sasd.FinanceControl.App.Presentation;
 namespace Sasd.FinanceControl.App.Views;
 
 /// <summary>
-/// Displays a truthful Milestone 4 dashboard backed by immutable imported
-/// bank data without inventing higher-level accounting figures.
+/// Displays a truthful Milestone 5 dashboard without inventing higher-level
+/// accounting figures that are not yet available in the domain model.
 /// </summary>
 public sealed class DashboardView : UserControl
 {
@@ -24,33 +24,34 @@ public sealed class DashboardView : UserControl
         };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
 
-        layout.Controls.Add(CreateHeading("Milestone 4 – Banking-Grundlage bereit"));
+        layout.Controls.Add(CreateHeading("Milestone 5 – Zahlungszuordnung bereit"));
         layout.Controls.Add(CreateParagraph(
-            "Zusätzlich zu Stammdaten und Dokumentenarchiv kann die Anwendung jetzt CSV-Kontoauszüge vorab prüfen, " +
-            "unveränderlich importieren und einzelne Banktransaktionen durchsuchen. Originaldateien und Importdaten " +
-            "werden über SHA-256 nachvollziehbar miteinander verbunden."));
+            "Importierte Bankbewegungen können jetzt fachlich erklärt werden, ohne die Bankquelle zu verändern. " +
+            "Lieferant, Finanzkategorie, Klärungsstatus und interne Notiz liegen in einer eigenen, veränderbaren " +
+            "Zuordnungsschicht. Neue Banktransaktionen erscheinen automatisch in der Liste der ungeklärten Zahlungen."));
 
         layout.Controls.Add(CreateGroup(
             "Fachlicher Leitgrundsatz",
             "Der Kontoauszug bleibt der Single Point of Truth für tatsächlich geflossene Zahlungen. " +
-            "Milestone 4 speichert importierte Kontoauszüge und Banktransaktionen unveränderlich; spätere fachliche " +
-            "Zuordnungen verändern diese Quelldaten nicht."));
+            "Milestone 5 ergänzt ausschließlich eine Interpretationsebene; Betrag, Buchungsdatum, Zahlungspartner, " +
+            "Verwendungszweck und sonstige Bankquelldaten bleiben unveränderlich."));
 
         layout.Controls.Add(CreateGroup(
-            "Dokumentintegrität",
-            "Dateiinhalt und beschreibende Metadaten sind getrennt. Der archivierte Inhalt erhält einen SHA-256-Hash " +
-            "und Read-only-Schutz; vor dem Öffnen wird geprüft, ob die gespeicherten Bytes noch unverändert sind."));
+            "Klärungsworkflow",
+            "Eine Zahlung kann ungeklärt, geklärt oder bewusst als nicht relevant markiert werden. " +
+            "Geklärte Zahlungen benötigen mindestens einen Lieferanten oder eine Finanzkategorie. " +
+            "Deaktivierte Stammdaten bleiben bei historischen Zuordnungen erhalten, können aber nicht neu ausgewählt werden."));
 
         layout.Controls.Add(CreateGroup(
             "Saubere Trennung",
-            "Finanzkategorien sind weiterhin weder Projekte noch Kostenstellen. Die spätere Zuordnung einzelner " +
-            "Rechnungspositionen zu Projekten/Kostenstellen bleibt damit ohne Datenmodell-Trick möglich."));
+            "Finanzkategorien bleiben weiterhin weder Projekte noch Kostenstellen. Die spätere Zuordnung einzelner " +
+            "Rechnungspositionen zu Projekten oder Kostenstellen bleibt damit als eigenständiges Kostenallokationsmodell möglich."));
 
         layout.Controls.Add(CreateGroup(
             "Noch bewusst zurückgestellt",
-            "Zahlungszuordnungen, Verträge, Bestellungen, Rechnungen und Reporting folgen in späteren Roadmap-Phasen. " +
-            "Insbesondere werden Lieferanten-, Kategorien-, Projekt- oder Rechnungsbezüge noch nicht in importierte " +
-            "Banktransaktionen hineingeschrieben. Es werden weiterhin keine erfundenen Finanzkennzahlen angezeigt."));
+            "Verträge, Bestellungen und Rechnungen besitzen noch keine eigenen Fachaggregate. Deshalb erzeugt Milestone 5 " +
+            "keine Schein-IDs oder schwach referenzierten Platzhalter. Konkrete Zahlungsbezüge auf diese Objekte werden " +
+            "ergänzt, sobald die jeweiligen Module existieren."));
 
         if (status is not null)
         {

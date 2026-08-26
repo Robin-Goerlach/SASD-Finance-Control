@@ -249,5 +249,58 @@ public static class MigrationCatalog
                 SELECT RAISE(ABORT, 'Imported bank statement relations are immutable');
             END;
             """),
+        new DatabaseMigration(
+            4,
+            "Milestone 5 payment assignment",
+            """
+            CREATE TABLE IF NOT EXISTS bank_transaction_assignments (
+                bank_transaction_id INTEGER NOT NULL PRIMARY KEY,
+                supplier_id TEXT NULL,
+                category_id TEXT NULL,
+                resolution_status TEXT NOT NULL
+                    CHECK (resolution_status IN ('unresolved', 'resolved', 'ignored')),
+                note TEXT NULL CHECK (note IS NULL OR length(note) <= 2000),
+                created_at_utc TEXT NOT NULL,
+                updated_at_utc TEXT NOT NULL,
+                CONSTRAINT fk_bank_transaction_assignments_transaction
+                    FOREIGN KEY (bank_transaction_id) REFERENCES bank_transactions(id) ON DELETE RESTRICT,
+                CONSTRAINT fk_bank_transaction_assignments_supplier
+                    FOREIGN KEY (supplier_id) REFERENCES suppliers(id) ON DELETE RESTRICT,
+                CONSTRAINT fk_bank_transaction_assignments_category
+                    FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE RESTRICT,
+                CONSTRAINT ck_bank_transaction_assignments_resolved
+                    CHECK (resolution_status <> 'resolved' OR supplier_id IS NOT NULL OR category_id IS NOT NULL),
+                CONSTRAINT ck_bank_transaction_assignments_ignored
+                    CHECK (resolution_status <> 'ignored' OR (supplier_id IS NULL AND category_id IS NULL))
+            );
+
+            CREATE INDEX IF NOT EXISTS ix_bank_transaction_assignments_supplier
+                ON bank_transaction_assignments (supplier_id);
+            CREATE INDEX IF NOT EXISTS ix_bank_transaction_assignments_category
+                ON bank_transaction_assignments (category_id);
+            CREATE INDEX IF NOT EXISTS ix_bank_transaction_assignments_status
+                ON bank_transaction_assignments (resolution_status);
+
+            -- Assignment rows are mutable interpretations, but they must never
+            -- silently disappear. Resetting a payment therefore means updating
+            -- the row back to unresolved rather than deleting history. A full
+            -- change journal follows in the dedicated audit milestone.
+            CREATE TRIGGER IF NOT EXISTS trg_bank_transaction_assignments_no_delete
+            BEFORE DELETE ON bank_transaction_assignments
+            BEGIN
+                SELECT RAISE(ABORT, 'Payment assignments cannot be deleted; reset them instead');
+            END;
+
+            -- The source transaction and original creation timestamp identify
+            -- the assignment record. Those identity fields are immutable even
+            -- though supplier/category/status/note may legitimately change.
+            CREATE TRIGGER IF NOT EXISTS trg_bank_transaction_assignments_identity
+            BEFORE UPDATE ON bank_transaction_assignments
+            WHEN NEW.bank_transaction_id <> OLD.bank_transaction_id
+                 OR NEW.created_at_utc <> OLD.created_at_utc
+            BEGIN
+                SELECT RAISE(ABORT, 'Payment assignment identity is immutable');
+            END;
+            """),
     ];
 }

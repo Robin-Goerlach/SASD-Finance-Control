@@ -7,6 +7,7 @@ public enum NavigationTarget
 {
     Dashboard,
     Banking,
+    Payments,
     Suppliers,
     Categories,
     Contracts,

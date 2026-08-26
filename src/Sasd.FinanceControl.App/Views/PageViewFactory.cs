@@ -3,12 +3,14 @@ using Sasd.FinanceControl.Application.BankAccounts;
 using Sasd.FinanceControl.Application.Banking;
 using Sasd.FinanceControl.Application.Categories;
 using Sasd.FinanceControl.Application.Documents;
+using Sasd.FinanceControl.Application.Payments;
 using Sasd.FinanceControl.Application.Suppliers;
 using Sasd.FinanceControl.App.Presentation;
 using Sasd.FinanceControl.App.Services;
 using Sasd.FinanceControl.App.Views.Documents;
 using Sasd.FinanceControl.App.Views.Banking;
 using Sasd.FinanceControl.App.Views.MasterData;
+using Sasd.FinanceControl.App.Views.Payments;
 
 namespace Sasd.FinanceControl.App.Views;
 
@@ -19,6 +21,7 @@ public sealed class PageViewFactory : IPageViewFactory
     private readonly CategoryService _categoryService;
     private readonly BankAccountService _bankAccountService;
     private readonly BankingService _bankingService;
+    private readonly PaymentAssignmentService _paymentAssignmentService;
     private readonly DocumentArchiveService _documentArchiveService;
     private readonly IUserNotificationService _notifications;
     private readonly ILoggerFactory _loggerFactory;
@@ -29,6 +32,7 @@ public sealed class PageViewFactory : IPageViewFactory
         CategoryService categoryService,
         BankAccountService bankAccountService,
         BankingService bankingService,
+        PaymentAssignmentService paymentAssignmentService,
         DocumentArchiveService documentArchiveService,
         IUserNotificationService notifications,
         ILoggerFactory loggerFactory)
@@ -37,6 +41,7 @@ public sealed class PageViewFactory : IPageViewFactory
         _categoryService = categoryService;
         _bankAccountService = bankAccountService;
         _bankingService = bankingService;
+        _paymentAssignmentService = paymentAssignmentService;
         _documentArchiveService = documentArchiveService;
         _notifications = notifications;
         _loggerFactory = loggerFactory;
@@ -64,6 +69,13 @@ public sealed class PageViewFactory : IPageViewFactory
                 _notifications,
                 _loggerFactory.CreateLogger<BankingView>(),
                 _loggerFactory),
+            NavigationTarget.Payments => new PaymentAssignmentView(
+                _paymentAssignmentService,
+                _bankAccountService,
+                _supplierService,
+                _categoryService,
+                _notifications,
+                _loggerFactory.CreateLogger<PaymentAssignmentView>()),
             NavigationTarget.Documents => new DocumentArchiveView(
                 _documentArchiveService,
                 _supplierService,

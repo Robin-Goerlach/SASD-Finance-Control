@@ -146,12 +146,12 @@ public sealed class MainForm : Form, IMainView
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 12,
+            RowCount = 13,
             Padding = new Padding(12),
         };
         panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
         panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 64F));
-        for (var index = 0; index < 10; index++)
+        for (var index = 0; index < 11; index++)
         {
             panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 46F));
         }
@@ -163,7 +163,7 @@ public sealed class MainForm : Form, IMainView
             AutoSize = false,
             Dock = DockStyle.Fill,
             Height = 64,
-            Text = _options.ApplicationName + Environment.NewLine + "Milestone 4",
+            Text = _options.ApplicationName + Environment.NewLine + "Milestone 5",
             TextAlign = ContentAlignment.MiddleLeft,
             Font = new Font(Font, FontStyle.Bold),
         };
@@ -173,6 +173,7 @@ public sealed class MainForm : Form, IMainView
         AddNavigationButton(panel, "Lieferanten", NavigationTarget.Suppliers);
         AddNavigationButton(panel, "Kategorien", NavigationTarget.Categories);
         AddNavigationButton(panel, "Banking", NavigationTarget.Banking);
+        AddNavigationButton(panel, "Zahlungszuordnung", NavigationTarget.Payments);
         AddNavigationButton(panel, "Verträge & Abos", NavigationTarget.Contracts);
         AddNavigationButton(panel, "Bestellungen", NavigationTarget.Orders);
         AddNavigationButton(panel, "Rechnungen", NavigationTarget.Invoices);

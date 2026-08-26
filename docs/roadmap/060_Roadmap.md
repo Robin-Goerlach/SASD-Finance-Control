@@ -41,8 +41,11 @@
 
 - Lieferanten zuordnen
 - Kategorien zuordnen
-- Rechnungen zuordnen
+- Klärungsstatus pflegen (ungeklärt / geklärt / nicht relevant)
 - ungeklärte Zahlungen anzeigen
+- stabile Zuordnungsschicht für spätere Rechnungs-, Vertrags- und Bestellbezüge schaffen
+
+> Konkrete Rechnungs-, Vertrags- und Bestellreferenzen werden erst ergänzt, sobald die jeweiligen Fachobjekte existieren. So entstehen keine schwach typisierten Platzhalter-IDs.
 
 ## Phase 6 – Verträge und Abos
 

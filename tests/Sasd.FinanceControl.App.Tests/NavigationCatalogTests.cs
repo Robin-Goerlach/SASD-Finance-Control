@@ -6,19 +6,20 @@ namespace Sasd.FinanceControl.App.Tests;
 public sealed class NavigationCatalogTests
 {
     [Fact]
-    public void Get_Dashboard_ReturnsImplementedMilestoneFourPage()
+    public void Get_Dashboard_ReturnsImplementedMilestoneFivePage()
     {
         var page = NavigationCatalog.Get(NavigationTarget.Dashboard);
 
         Assert.Equal("Dashboard", page.Title);
         Assert.True(page.IsImplemented);
-        Assert.Equal("Milestone 4", page.RoadmapPhase);
+        Assert.Equal("Milestone 5", page.RoadmapPhase);
     }
 
     [Theory]
     [InlineData(NavigationTarget.Suppliers)]
     [InlineData(NavigationTarget.Categories)]
     [InlineData(NavigationTarget.Banking)]
+    [InlineData(NavigationTarget.Payments)]
     public void Get_MasterDataPage_IsImplemented(NavigationTarget target)
     {
         var page = NavigationCatalog.Get(target);
@@ -34,6 +35,16 @@ public sealed class NavigationCatalogTests
         Assert.True(page.IsImplemented);
         Assert.Equal("Banking", page.Title);
         Assert.Contains("Phase 4", page.RoadmapPhase);
+    }
+
+    [Fact]
+    public void Get_PaymentAssignments_IsImplementedInPhaseFive()
+    {
+        var page = NavigationCatalog.Get(NavigationTarget.Payments);
+
+        Assert.True(page.IsImplemented);
+        Assert.Equal("Zahlungszuordnung", page.Title);
+        Assert.Contains("Phase 5", page.RoadmapPhase);
     }
 
 
