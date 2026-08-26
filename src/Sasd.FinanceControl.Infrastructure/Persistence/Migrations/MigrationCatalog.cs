@@ -302,5 +302,81 @@ public static class MigrationCatalog
                 SELECT RAISE(ABORT, 'Payment assignment identity is immutable');
             END;
             """),
+        new DatabaseMigration(
+            5,
+            "Milestone 6 contracts and subscriptions",
+            """
+            CREATE TABLE IF NOT EXISTS contracts (
+                id TEXT NOT NULL PRIMARY KEY,
+                contract_number TEXT NOT NULL COLLATE NOCASE UNIQUE,
+                supplier_id TEXT NOT NULL,
+                title TEXT NOT NULL CHECK (length(trim(title)) > 0),
+                contract_type TEXT NOT NULL CHECK (length(trim(contract_type)) > 0),
+                external_contract_number TEXT NULL,
+                status TEXT NOT NULL
+                    CHECK (status IN ('draft', 'active', 'notice_given', 'ended')),
+                start_date TEXT NOT NULL,
+                end_date TEXT NULL,
+                next_cancellation_deadline TEXT NULL,
+                notice_period_days INTEGER NULL
+                    CHECK (notice_period_days IS NULL OR notice_period_days BETWEEN 0 AND 3650),
+                auto_renewal INTEGER NOT NULL
+                    CHECK (auto_renewal IN (0, 1)),
+                renewal_period_months INTEGER NULL,
+                expected_amount_decimal TEXT NULL,
+                currency_code TEXT NOT NULL
+                    CHECK (length(currency_code) = 3),
+                payment_frequency TEXT NOT NULL
+                    CHECK (payment_frequency IN ('none', 'one_time', 'monthly', 'quarterly', 'semi_annual', 'annual')),
+                first_expected_payment_date TEXT NULL,
+                notes TEXT NULL CHECK (notes IS NULL OR length(notes) <= 6000),
+                created_at_utc TEXT NOT NULL,
+                updated_at_utc TEXT NOT NULL,
+                CONSTRAINT fk_contracts_supplier
+                    FOREIGN KEY (supplier_id) REFERENCES suppliers(id) ON DELETE RESTRICT,
+                CONSTRAINT ck_contracts_dates
+                    CHECK (end_date IS NULL OR end_date >= start_date),
+                CONSTRAINT ck_contracts_ended_date
+                    CHECK (status <> 'ended' OR end_date IS NOT NULL),
+                CONSTRAINT ck_contracts_renewal
+                    CHECK (
+                        (auto_renewal = 0 AND renewal_period_months IS NULL) OR
+                        (auto_renewal = 1 AND renewal_period_months IS NOT NULL AND renewal_period_months BETWEEN 1 AND 120)
+                    ),
+                CONSTRAINT ck_contracts_payment_schedule
+                    CHECK (
+                        (payment_frequency = 'none' AND expected_amount_decimal IS NULL AND first_expected_payment_date IS NULL) OR
+                        (payment_frequency <> 'none' AND expected_amount_decimal IS NOT NULL AND first_expected_payment_date IS NOT NULL)
+                    )
+            );
+
+            CREATE INDEX IF NOT EXISTS ix_contracts_supplier
+                ON contracts (supplier_id);
+            CREATE INDEX IF NOT EXISTS ix_contracts_status
+                ON contracts (status);
+            CREATE INDEX IF NOT EXISTS ix_contracts_cancellation_deadline
+                ON contracts (next_cancellation_deadline);
+            CREATE INDEX IF NOT EXISTS ix_contracts_start_end
+                ON contracts (start_date, end_date);
+
+            -- Contracts are editable business explanations, but they are part
+            -- of the audit trail and must not silently disappear. Ending a
+            -- contract is represented by its lifecycle status instead.
+            CREATE TRIGGER IF NOT EXISTS trg_contracts_no_delete
+            BEFORE DELETE ON contracts
+            BEGIN
+                SELECT RAISE(ABORT, 'Contracts cannot be deleted; end the contract instead');
+            END;
+
+            -- Stable identity fields are never rewritten after creation.
+            CREATE TRIGGER IF NOT EXISTS trg_contracts_identity
+            BEFORE UPDATE ON contracts
+            WHEN NEW.id <> OLD.id
+                 OR NEW.contract_number <> OLD.contract_number
+                 OR NEW.created_at_utc <> OLD.created_at_utc
+            BEGIN
+                SELECT RAISE(ABORT, 'Contract identity is immutable');
+            END;
+            """),
     ];
 }

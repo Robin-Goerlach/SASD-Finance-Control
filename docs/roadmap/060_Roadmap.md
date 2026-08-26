@@ -49,9 +49,13 @@
 
 ## Phase 6 – Verträge und Abos
 
-- Verträge anlegen
-- Fristen verwalten
-- erwartete Zahlungen erzeugen
+- Verträge und Abonnements anlegen und bearbeiten
+- SASD-Vertragsnummern und Lieferantenbezug pflegen
+- Laufzeit, Status, Kündigungsfrist und automatische Verlängerung verwalten
+- erwartete Zahlungen als nicht-buchhalterische Projektion berechnen
+- archivierte Vertragsdokumente append-only verknüpfen
+
+> Erwartete Vertragszahlungen sind Prognosen und keine tatsächlichen Geldbewegungen. Der Kontoauszug bleibt der Single Point of Truth.
 
 ## Phase 7 – Bestellungen und Rechnungen
 

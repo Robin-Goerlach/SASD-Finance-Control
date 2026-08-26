@@ -107,6 +107,12 @@ public sealed class BankAccountMasterDataView : UserControl
 
         var split = new SplitContainer
         {
+            // SplitContainer validates minimum panel sizes and splitter distance
+            // immediately. Give it a realistic construction size before those
+            // properties are assigned; otherwise WinForms can throw while the
+            // control still has its tiny designer default size. This fixes the
+            // runtime navigation failure reported for master-data/banking pages.
+            Size = new Size(920, 520),
             Dock = DockStyle.Fill,
             Orientation = Orientation.Vertical,
             SplitterDistance = 540,

@@ -36,4 +36,10 @@ public interface IDocumentRepository
     Task<IReadOnlyList<DocumentLink>> GetLinksAsync(
         Guid documentId,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Gets all document links that point to one business object.</summary>
+    Task<IReadOnlyList<DocumentLink>> GetLinksByTargetAsync(
+        DocumentLinkTargetType targetType,
+        Guid targetId,
+        CancellationToken cancellationToken = default);
 }

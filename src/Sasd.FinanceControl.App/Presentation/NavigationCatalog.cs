@@ -5,8 +5,8 @@ namespace Sasd.FinanceControl.App.Presentation;
 /// </summary>
 /// <remarks>
 /// This is presentation metadata, not business logic. Deferred modules stay
-/// visible as roadmap placeholders while Milestone 5 adds mutable payment clarification on top of immutable
-/// bank-statement and transaction imports.
+/// visible as roadmap placeholders while Milestone 6 adds contract and
+/// subscription lifecycle management on top of the existing financial core.
 /// </remarks>
 public static class NavigationCatalog
 {
@@ -17,7 +17,7 @@ public static class NavigationCatalog
                 NavigationTarget.Dashboard,
                 "Dashboard",
                 "Technischer Startpunkt und Überblick über den aktuellen Entwicklungsstand.",
-                "Milestone 5",
+                "Milestone 6",
                 IsImplemented: true),
             [NavigationTarget.Suppliers] = new(
                 NavigationTarget.Suppliers,
@@ -52,9 +52,9 @@ public static class NavigationCatalog
             [NavigationTarget.Contracts] = new(
                 NavigationTarget.Contracts,
                 "Verträge & Abos",
-                "Vertragslaufzeiten, erwartete Zahlungen und Fristen.",
+                "Vertragslaufzeiten, Abonnements, Kündigungsfristen, Dokumente und erwartete Zahlungen.",
                 "Phase 6 – Verträge & Abos",
-                IsImplemented: false),
+                IsImplemented: true),
             [NavigationTarget.Orders] = new(
                 NavigationTarget.Orders,
                 "Bestellungen",

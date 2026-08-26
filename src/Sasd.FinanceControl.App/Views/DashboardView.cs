@@ -3,8 +3,8 @@ using Sasd.FinanceControl.App.Presentation;
 namespace Sasd.FinanceControl.App.Views;
 
 /// <summary>
-/// Displays a truthful Milestone 5 dashboard without inventing higher-level
-/// accounting figures that are not yet available in the domain model.
+/// Displays a truthful Milestone 6 dashboard without inventing accounting
+/// figures that are not yet available in the domain model.
 /// </summary>
 public sealed class DashboardView : UserControl
 {
@@ -24,34 +24,36 @@ public sealed class DashboardView : UserControl
         };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
 
-        layout.Controls.Add(CreateHeading("Milestone 5 – Zahlungszuordnung bereit"));
+        layout.Controls.Add(CreateHeading("Milestone 6 – Verträge & Abos bereit"));
         layout.Controls.Add(CreateParagraph(
-            "Importierte Bankbewegungen können jetzt fachlich erklärt werden, ohne die Bankquelle zu verändern. " +
-            "Lieferant, Finanzkategorie, Klärungsstatus und interne Notiz liegen in einer eigenen, veränderbaren " +
-            "Zuordnungsschicht. Neue Banktransaktionen erscheinen automatisch in der Liste der ungeklärten Zahlungen."));
+            "Lieferantenverträge und Abonnements besitzen jetzt einen eigenen Lebenszyklus mit SASD-Vertragsnummer, " +
+            "Laufzeit, Kündigungsinformationen, Verlängerungsregeln, erwarteten Zahlungsrhythmen und Dokumentverknüpfungen."));
 
         layout.Controls.Add(CreateGroup(
             "Fachlicher Leitgrundsatz",
-            "Der Kontoauszug bleibt der Single Point of Truth für tatsächlich geflossene Zahlungen. " +
-            "Milestone 5 ergänzt ausschließlich eine Interpretationsebene; Betrag, Buchungsdatum, Zahlungspartner, " +
-            "Verwendungszweck und sonstige Bankquelldaten bleiben unveränderlich."));
+            "Der Kontoauszug bleibt der Single Point of Truth für tatsächlich geflossene Zahlungen. Verträge beschreiben " +
+            "dagegen die erwartete Verpflichtung. Eine berechnete Vertragszahlung ist deshalb ausdrücklich keine echte Zahlung."));
 
         layout.Controls.Add(CreateGroup(
-            "Klärungsworkflow",
-            "Eine Zahlung kann ungeklärt, geklärt oder bewusst als nicht relevant markiert werden. " +
-            "Geklärte Zahlungen benötigen mindestens einen Lieferanten oder eine Finanzkategorie. " +
-            "Deaktivierte Stammdaten bleiben bei historischen Zuordnungen erhalten, können aber nicht neu ausgewählt werden."));
+            "Fristen und Abonnements",
+            "Für Verträge können Beginn, Ende, nächste konkrete Kündigungsfrist, Kündigungsdauer und automatische Verlängerung " +
+            "gepflegt werden. Die explizite nächste Kündigungsfrist bleibt bewusst erfassbar, weil reale Vertragsklauseln nicht " +
+            "immer zuverlässig aus einer einfachen Monatsformel ableitbar sind."));
 
         layout.Controls.Add(CreateGroup(
-            "Saubere Trennung",
-            "Finanzkategorien bleiben weiterhin weder Projekte noch Kostenstellen. Die spätere Zuordnung einzelner " +
-            "Rechnungspositionen zu Projekten oder Kostenstellen bleibt damit als eigenständiges Kostenallokationsmodell möglich."));
+            "Erwartete Zahlungen",
+            "Einmalige, monatliche, vierteljährliche, halbjährliche und jährliche Zahlungen können als Vorschau berechnet werden. " +
+            "Die Vorschau bleibt eine Projektion und verändert weder Banktransaktionen noch die Zahlungszuordnung aus Milestone 5."));
 
         layout.Controls.Add(CreateGroup(
-            "Noch bewusst zurückgestellt",
-            "Verträge, Bestellungen und Rechnungen besitzen noch keine eigenen Fachaggregate. Deshalb erzeugt Milestone 5 " +
-            "keine Schein-IDs oder schwach referenzierten Platzhalter. Konkrete Zahlungsbezüge auf diese Objekte werden " +
-            "ergänzt, sobald die jeweiligen Module existieren."));
+            "Dokumente",
+            "Bereits revisionsnah archivierte Dokumente können append-only mit einem Vertrag verknüpft werden. Die Datei selbst " +
+            "wird dadurch weder kopiert noch verändert; SHA-256 und Archividentität bleiben erhalten."));
+
+        layout.Controls.Add(CreateGroup(
+            "Als Nächstes",
+            "Rechnungen und deren Positionen sind weiterhin bewusst getrennte Fachobjekte. Damit können wir im nächsten Schritt " +
+            "Rechnungspositionen sauber für spätere Projekt-/Kostenstellen-Allokationen vorbereiten, ohne Vertrags- und Bankdaten zu vermischen."));
 
         if (status is not null)
         {

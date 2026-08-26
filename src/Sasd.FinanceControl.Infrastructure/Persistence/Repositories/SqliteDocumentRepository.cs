@@ -214,12 +214,41 @@ public sealed class SqliteDocumentRepository : IDocumentRepository
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
         {
-            result.Add(DocumentLink.Restore(
-                Guid.Parse(reader.GetString(0)),
-                Guid.Parse(reader.GetString(1)),
-                Enum.Parse<DocumentLinkTargetType>(reader.GetString(2), ignoreCase: false),
-                Guid.Parse(reader.GetString(3)),
-                DateTimeOffset.Parse(reader.GetString(4), System.Globalization.CultureInfo.InvariantCulture)));
+            result.Add(ReadLink(reader));
+        }
+
+        return result;
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<DocumentLink>> GetLinksByTargetAsync(
+        DocumentLinkTargetType targetType,
+        Guid targetId,
+        CancellationToken cancellationToken = default)
+    {
+        if (targetId == Guid.Empty)
+        {
+            throw new ArgumentException("A target id is required.", nameof(targetId));
+        }
+
+        await using var connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = connection.CreateCommand();
+        command.CommandText =
+            """
+            SELECT id, document_id, linked_entity_type, linked_entity_id, created_at_utc
+            FROM document_links
+            WHERE linked_entity_type = $targetType
+              AND linked_entity_id = $targetId
+            ORDER BY created_at_utc, document_id;
+            """;
+        command.Parameters.AddWithValue("$targetType", targetType.ToString());
+        command.Parameters.AddWithValue("$targetId", targetId.ToString("D"));
+
+        var result = new List<DocumentLink>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            result.Add(ReadLink(reader));
         }
 
         return result;
@@ -298,6 +327,14 @@ public sealed class SqliteDocumentRepository : IDocumentRepository
             reader.GetInt32(11) == 1,
             DateTimeOffset.Parse(reader.GetString(12), System.Globalization.CultureInfo.InvariantCulture));
     }
+
+    private static DocumentLink ReadLink(SqliteDataReader reader)
+        => DocumentLink.Restore(
+            Guid.Parse(reader.GetString(0)),
+            Guid.Parse(reader.GetString(1)),
+            Enum.Parse<DocumentLinkTargetType>(reader.GetString(2), ignoreCase: false),
+            Guid.Parse(reader.GetString(3)),
+            DateTimeOffset.Parse(reader.GetString(4), System.Globalization.CultureInfo.InvariantCulture));
 
     private static string? ReadNullableString(SqliteDataReader reader, int ordinal)
         => reader.IsDBNull(ordinal) ? null : reader.GetString(ordinal);
