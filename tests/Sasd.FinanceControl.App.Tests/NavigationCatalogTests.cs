@@ -6,13 +6,13 @@ namespace Sasd.FinanceControl.App.Tests;
 public sealed class NavigationCatalogTests
 {
     [Fact]
-    public void Get_Dashboard_ReturnsImplementedMilestoneEightPage()
+    public void Get_Dashboard_ReturnsImplementedMilestoneTenPage()
     {
         var page = NavigationCatalog.Get(NavigationTarget.Dashboard);
 
         Assert.Equal("Dashboard", page.Title);
         Assert.True(page.IsImplemented);
-        Assert.Equal("Milestone 8", page.RoadmapPhase);
+        Assert.Equal("Milestone 10", page.RoadmapPhase);
     }
 
     [Theory]
@@ -24,7 +24,9 @@ public sealed class NavigationCatalogTests
     [InlineData(NavigationTarget.Reconciliation)]
     [InlineData(NavigationTarget.Contracts)]
     [InlineData(NavigationTarget.Invoices)]
-    public void Get_ImplementedPagesThroughMilestoneEight_AreEnabled(NavigationTarget target)
+    [InlineData(NavigationTarget.Orders)]
+    [InlineData(NavigationTarget.Reports)]
+    public void Get_ImplementedPagesThroughMilestoneTen_AreEnabled(NavigationTarget target)
     {
         Assert.True(NavigationCatalog.Get(target).IsImplemented);
     }
@@ -61,12 +63,24 @@ public sealed class NavigationCatalogTests
     }
 
     [Fact]
-    public void Get_Orders_RemainsDeferredUntilPhaseNine()
+    public void Get_Orders_IsImplementedInPhaseNine()
     {
         var page = NavigationCatalog.Get(NavigationTarget.Orders);
 
-        Assert.False(page.IsImplemented);
+        Assert.True(page.IsImplemented);
+        Assert.Equal("Bestellungen", page.Title);
         Assert.Contains("Phase 9", page.RoadmapPhase);
+    }
+
+    [Fact]
+    public void Get_Reports_IsImplementedInPhaseTen()
+    {
+        var page = NavigationCatalog.Get(NavigationTarget.Reports);
+
+        Assert.True(page.IsImplemented);
+        Assert.Equal("Berichte", page.Title);
+        Assert.Contains("Phase 10", page.RoadmapPhase);
+        Assert.Contains("Monatskontrolle", page.Description, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

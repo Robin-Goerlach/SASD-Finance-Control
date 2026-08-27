@@ -6,7 +6,9 @@ using Sasd.FinanceControl.Application.Documents;
 using Sasd.FinanceControl.Application.Contracts;
 using Sasd.FinanceControl.Application.Invoices;
 using Sasd.FinanceControl.Application.Payments;
+using Sasd.FinanceControl.Application.Orders;
 using Sasd.FinanceControl.Application.Reconciliation;
+using Sasd.FinanceControl.Application.Reports;
 using Sasd.FinanceControl.Application.Suppliers;
 using Sasd.FinanceControl.App.Presentation;
 using Sasd.FinanceControl.App.Services;
@@ -16,7 +18,9 @@ using Sasd.FinanceControl.App.Views.Banking;
 using Sasd.FinanceControl.App.Views.MasterData;
 using Sasd.FinanceControl.App.Views.Payments;
 using Sasd.FinanceControl.App.Views.Invoices;
+using Sasd.FinanceControl.App.Views.Orders;
 using Sasd.FinanceControl.App.Views.Reconciliation;
+using Sasd.FinanceControl.App.Views.Reports;
 
 namespace Sasd.FinanceControl.App.Views;
 
@@ -30,7 +34,9 @@ public sealed class PageViewFactory : IPageViewFactory
     private readonly PaymentAssignmentService _paymentAssignmentService;
     private readonly ContractService _contractService;
     private readonly InvoiceService _invoiceService;
+    private readonly PurchaseOrderService _purchaseOrderService;
     private readonly ReconciliationService _reconciliationService;
+    private readonly ReportingService _reportingService;
     private readonly DocumentArchiveService _documentArchiveService;
     private readonly IUserNotificationService _notifications;
     private readonly ILoggerFactory _loggerFactory;
@@ -44,7 +50,9 @@ public sealed class PageViewFactory : IPageViewFactory
         PaymentAssignmentService paymentAssignmentService,
         ContractService contractService,
         InvoiceService invoiceService,
+        PurchaseOrderService purchaseOrderService,
         ReconciliationService reconciliationService,
+        ReportingService reportingService,
         DocumentArchiveService documentArchiveService,
         IUserNotificationService notifications,
         ILoggerFactory loggerFactory)
@@ -56,7 +64,9 @@ public sealed class PageViewFactory : IPageViewFactory
         _paymentAssignmentService = paymentAssignmentService;
         _contractService = contractService;
         _invoiceService = invoiceService;
+        _purchaseOrderService = purchaseOrderService;
         _reconciliationService = reconciliationService;
+        _reportingService = reportingService;
         _documentArchiveService = documentArchiveService;
         _notifications = notifications;
         _loggerFactory = loggerFactory;
@@ -108,6 +118,18 @@ public sealed class PageViewFactory : IPageViewFactory
                 _documentArchiveService,
                 _notifications,
                 _loggerFactory.CreateLogger<InvoiceManagementView>()),
+            NavigationTarget.Orders => new PurchaseOrderManagementView(
+                _purchaseOrderService,
+                _reconciliationService,
+                _supplierService,
+                _categoryService,
+                _documentArchiveService,
+                _notifications,
+                _loggerFactory.CreateLogger<PurchaseOrderManagementView>()),
+            NavigationTarget.Reports => new ReportsView(
+                _reportingService,
+                _notifications,
+                _loggerFactory.CreateLogger<ReportsView>()),
             NavigationTarget.Documents => new DocumentArchiveView(
                 _documentArchiveService,
                 _supplierService,

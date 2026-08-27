@@ -3,8 +3,9 @@ using Sasd.FinanceControl.App.Presentation;
 namespace Sasd.FinanceControl.App.Views;
 
 /// <summary>
-/// Displays a truthful Milestone 8 dashboard without inventing accounting
-/// figures that are not derived from persisted domain relations.
+/// Displays the Milestone 10 dashboard and the current financial-control
+/// architecture without inventing figures before the dedicated report is
+/// opened.
 /// </summary>
 public sealed class DashboardView : UserControl
 {
@@ -24,34 +25,39 @@ public sealed class DashboardView : UserControl
         };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
 
-        layout.Controls.Add(CreateHeading("Milestone 8 – Zahlungsabgleich & Kostenallokation"));
+        layout.Controls.Add(CreateHeading("Milestone 10 – Berichte & Monatskontrolle"));
         layout.Controls.Add(CreateParagraph(
-            "Eingangsrechnungen können jetzt mit konkreten unveränderlichen Banktransaktionen abgeglichen werden. " +
-            "Teilzahlungen und die Aufteilung einer Bankzahlung auf mehrere Rechnungen werden über eigene Allokationsdatensätze abgebildet."));
+            "Finance Control kann die in den vorherigen Milestones erfassten Daten jetzt zu einer monatlichen Kontrollsicht zusammenführen. " +
+            "Berichte bleiben reine Read Models: Sie verändern weder Bankbewegungen noch Rechnungen, Verträge oder Allokationen."));
 
         layout.Controls.Add(CreateGroup(
-            "Abgeleiteter Zahlungsstatus",
-            "Offen, teilbezahlt und bezahlt werden nicht manuell gesetzt. Der Status entsteht aus der Rechnungssumme und den aktiven Zahlungsallokationen. " +
-            "Stornierte Allokationen bleiben als Historie erhalten und zählen nicht mehr zum Zahlungsstand."));
+            "Monatskontrolle",
+            "Für einen ausgewählten Kalendermonat werden Bankbewegungen, ungeklärte Zahlungen, offene und überfällige Rechnungen, " +
+            "noch nicht allokierte Rechnungskosten sowie Vertragsfristen gemeinsam geprüft."));
 
         layout.Controls.Add(CreateGroup(
-            "Verträge und tatsächliche Zahlungen",
-            "Banktransaktionen können zusätzlich mit Verträgen und Abonnements verknüpft werden. Diese Vertragsverknüpfung ist bewusst keine zweite Geldallokation, " +
-            "sondern erklärt, welcher Vertrag eine reale Bankbewegung verursacht hat."));
+            "Fixkosten und Fristen",
+            "Wiederkehrende aktive Vertragszahlungen werden auf einen monatlichen und jährlichen Vergleichswert normalisiert. " +
+            "Kündigungsfristen stammen ausschließlich aus den gepflegten Vertragsdaten."));
 
         layout.Controls.Add(CreateGroup(
-            "Projekte & Kostenstellen",
-            "Rechnungspositionen können auf Projekte, Kostenstellen oder beide Dimensionen verteilt werden. Die Kostenallokation arbeitet mit Netto-Beträgen; " +
-            "dadurch bleibt Vorsteuer von den eigentlichen Projekt-/Kostenstellenkosten getrennt."));
+            "Kostenanalysen mit klarer Datenbasis",
+            "Lieferanten- und Kategorieauswertungen verwenden tatsächliche Bankabflüsse. Projekt- und Kostenstellenanalysen verwenden " +
+            "zugeordnete Netto-Rechnungspositionen. Diese unterschiedlichen Basen werden in der Oberfläche ausdrücklich gekennzeichnet."));
+
+        layout.Controls.Add(CreateGroup(
+            "Währungsdisziplin",
+            "EUR, USD und andere Währungen werden separat ausgewiesen. Ohne belastbare Wechselkursquelle erzeugt Finance Control keine " +
+            "scheinpräzise Gesamtsumme über mehrere Währungen."));
 
         layout.Controls.Add(CreateGroup(
             "Fachlicher Leitgrundsatz",
-            "Der Kontoauszug bleibt der Single Point of Truth für tatsächlich geflossene Zahlungen. Rechnungen, Verträge und Allokationen erklären die Bankbewegung, " +
-            "verändern sie aber niemals."));
+            "Der Kontoauszug bleibt der Single Point of Truth für tatsächlich geflossene Zahlungen. Berichte verdichten und erklären Daten, " +
+            "schreiben aber keine Finanzquelle um."));
 
         layout.Controls.Add(CreateGroup(
-            "Als Nächstes",
-            "Milestone 9 ist für Bestellungen und Bestellpositionen vorgesehen. Berichte und Monatskontrolle folgen danach in Milestone 10."));
+            "Nächste Ausbaustufen",
+            "Nach dem Kern-MVP können Einstellungen, Asset-Management, erweiterte Importe sowie Audit-/Compliance-Funktionen schrittweise ergänzt werden."));
 
         if (status is not null)
         {

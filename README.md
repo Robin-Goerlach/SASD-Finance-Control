@@ -18,12 +18,12 @@ Das System ist in der ersten Ausbaustufe **keine vollwertige Buchhaltung**, kein
 - ungeklärte Zahlungen, fehlende Belege und offene Verpflichtungen erkennen
 - spätere Erweiterbarkeit in Richtung ERP, CRM, Inventar und Projektkostenrechnung vorbereiten
 
-## Geplanter Technologiestack
+## Technologiestack
 
 - C# / .NET 8
-- Desktop-Anwendung, zunächst vorzugsweise WinForms oder WPF
+- WinForms Desktop-Anwendung
 - SQLite als lokale Datenbank
-- lokale Dokumentenablage
+- lokale, inhaltsadressierte Dokumentenablage
 - modulare Schichtenarchitektur
 - xUnit Tests
 
@@ -33,7 +33,7 @@ Das System ist in der ersten Ausbaustufe **keine vollwertige Buchhaltung**, kein
 docs/
   product/          Lastenheft, Pflichtenheft, fachliche Projektbeschreibung
   architecture/     Architektur, Modulstruktur, technische Entscheidungen
-  data-model/       Datenmodell, Tabellenentwurf, spätere Migrationen
+  data-model/       Datenmodell, Tabellenentwurf, Migrationen
   security/         Sicherheitskonzept, Audit, Backup, Datenschutz
   roadmap/          Phasenplan und Ausbaustufen
   decisions/        Architecture Decision Records
@@ -47,29 +47,58 @@ src/
   Sasd.FinanceControl.Export/
 
 tests/
+  Sasd.FinanceControl.App.Tests/
   Sasd.FinanceControl.Domain.Tests/
   Sasd.FinanceControl.Application.Tests/
-
-scripts/
-  Hilfsskripte für Build, Test, Dokumentation und spätere Migrationen
+  Sasd.FinanceControl.Infrastructure.Tests/
+  Sasd.FinanceControl.Import.Tests/
+  Sasd.FinanceControl.Architecture.Tests/
 ```
 
 ## Wichtige Abgrenzung
 
-Dieses Projekt dient zunächst der internen Kontrolle und Dokumentation. Steuerliche und buchhalterische Verarbeitung bleibt zunächst außerhalb des Systems und muss mit Steuerberater oder Buchhaltungsstelle abgestimmt werden.
+Dieses Projekt dient zunächst der internen Kontrolle und Dokumentation. Steuerliche und buchhalterische Verarbeitung bleibt außerhalb des Systems und muss mit Steuerberater oder Buchhaltungsstelle abgestimmt werden.
 
 ## Aktueller Entwicklungsstand
 
-Milestone 8 verbindet die vorhandenen Finanzobjekte belastbar miteinander:
+Milestone 10 ergänzt **Berichte und Monatskontrolle**:
 
-- Rechnungen können konkreten Banktransaktionen zugeordnet werden.
-- Teilzahlungen und die Aufteilung einer Banktransaktion auf mehrere Rechnungen werden unterstützt.
-- Der Zahlungsstatus `offen / teilbezahlt / bezahlt` wird ausschließlich aus aktiven Allokationen abgeleitet.
-- Verträge können mit tatsächlichen Bankzahlungen verknüpft werden, ohne Geldbeträge doppelt zu verbuchen.
-- Projekte und Kostenstellen sind eigenständige Stammdaten.
-- Rechnungspositionen können mit Netto-Beträgen auf Projekt, Kostenstelle oder beide Dimensionen verteilt werden.
-- Korrekturen erfolgen durch Stornieren (Void) und bleiben historisch nachvollziehbar.
+- Ein Kalender-Monat kann als konsistente Berichtssicht ausgewählt werden.
+- Bankein- und -ausgänge werden exakt je Währung verdichtet.
+- Offene und überfällige Eingangsrechnungen werden aus Rechnungsbeträgen und aktiven Zahlungsallokationen abgeleitet.
+- Ungeklärte Bankbewegungen werden als Arbeitsvorrat sichtbar.
+- Wiederkehrende Vertragszahlungen werden auf monatliche und jährliche Vergleichswerte normalisiert.
+- Kündigungsfristen des ausgewählten Monats werden gemeinsam angezeigt.
+- Kosten nach Lieferant und Kategorie basieren auf tatsächlichen Bankabflüssen.
+- Kosten nach Projekt und Kostenstelle basieren auf zugeordneten Netto-Rechnungspositionen.
+- Nicht vollständig zugeordnete Rechnungspositionen werden in der Monatskontrolle erkannt.
+- Mehrere Währungen werden bewusst **nicht** ohne belastbare Wechselkursquelle zu einer Gesamtsumme addiert.
+- Das Reporting ist rein lesend und verändert keine Bank-, Rechnungs-, Vertrags- oder Allokationsdaten.
 
-## Nächster geplanter Schritt
+## Fachliche Berichtsbasis
 
-Milestone 9 ergänzt Bestellungen und Bestellpositionen. Danach folgt Milestone 10 mit Berichten und Monatskontrolle.
+```text
+Bankkonto / Kontoauszug
+        ↓
+  Banktransaktion ──────────────→ Cashflow
+        ↓                              ↓
+Zahlungszuordnung               Lieferant / Kategorie
+        ↓
+Rechnungs-Zahlungsallokation
+        ↓
+     Rechnung
+        ↓
+ Rechnungsposition
+        ↓
+Projekt / Kostenstelle
+```
+
+Die unterschiedlichen Auswertungsbasen werden in der Oberfläche ausdrücklich getrennt. Insbesondere sind Projekt- und Kostenstellenwerte parallele Dimensionen und dürfen nicht miteinander addiert werden.
+
+## Nächste mögliche Ausbaustufen
+
+- Einstellungen mit eigener Benutzeroberfläche
+- Asset-Management aus Bestellpositions-Kandidaten
+- erweiterte Bank-/Rechnungsimporte
+- Audit- und Compliance-Ausbau
+- Reporting-Export und spätere externe Buchhaltungs-/DATEV-Schnittstellen

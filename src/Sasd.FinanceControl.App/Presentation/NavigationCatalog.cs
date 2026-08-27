@@ -5,7 +5,7 @@ namespace Sasd.FinanceControl.App.Presentation;
 /// </summary>
 /// <remarks>
 /// This is presentation metadata, not business logic. Deferred modules stay
-/// visible as roadmap placeholders while Milestone 8 adds typed payment reconciliation and cost allocation.
+/// visible as roadmap placeholders while Milestone 10 adds read-only reports and monthly control.
 /// </remarks>
 public static class NavigationCatalog
 {
@@ -16,7 +16,7 @@ public static class NavigationCatalog
                 NavigationTarget.Dashboard,
                 "Dashboard",
                 "Technischer Startpunkt und Überblick über den aktuellen Entwicklungsstand.",
-                "Milestone 8",
+                "Milestone 10",
                 IsImplemented: true),
             [NavigationTarget.Suppliers] = new(
                 NavigationTarget.Suppliers,
@@ -69,15 +69,15 @@ public static class NavigationCatalog
             [NavigationTarget.Orders] = new(
                 NavigationTarget.Orders,
                 "Bestellungen",
-                "Beschaffung, Positionen und Lieferantenbezug.",
+                "Beschaffung mit stabilen Positionen, Lieferanten-, Kategorie-, Dokument- und Rechnungsbezug.",
                 "Phase 9 – Bestellungen",
-                IsImplemented: false),
+                IsImplemented: true),
             [NavigationTarget.Reports] = new(
                 NavigationTarget.Reports,
                 "Berichte",
-                "Fixkosten-, Lieferanten- und Kostenanalysen.",
+                "Monatskontrolle, offene Rechnungen, ungeklärte Zahlungen, Vertragsfristen sowie Kostenanalysen nach belastbaren Datenquellen.",
                 "Phase 10 – Berichte & Monatskontrolle",
-                IsImplemented: false),
+                IsImplemented: true),
             [NavigationTarget.Settings] = new(
                 NavigationTarget.Settings,
                 "Einstellungen",

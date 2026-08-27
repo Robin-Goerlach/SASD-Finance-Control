@@ -706,5 +706,145 @@ public static class MigrationCatalog
                 SELECT RAISE(ABORT, 'Paid invoices cannot change supplier/currency or be cancelled until payment allocations are voided');
             END;
             """),
+        new DatabaseMigration(
+            8,
+            "Milestone 9 purchase orders",
+            """
+            CREATE TABLE IF NOT EXISTS purchase_orders (
+                id TEXT NOT NULL PRIMARY KEY,
+                order_number TEXT NOT NULL COLLATE NOCASE UNIQUE,
+                supplier_id TEXT NOT NULL,
+                supplier_order_number TEXT NULL,
+                order_date TEXT NOT NULL,
+                expected_delivery_date TEXT NULL,
+                status TEXT NOT NULL CHECK (status IN ('draft','ordered','partially_received','received','cancelled','closed')),
+                currency_code TEXT NOT NULL CHECK (length(currency_code) = 3),
+                business_purpose TEXT NULL CHECK (business_purpose IS NULL OR length(business_purpose) <= 1000),
+                notes TEXT NULL CHECK (notes IS NULL OR length(notes) <= 6000),
+                total_net_decimal TEXT NOT NULL,
+                total_tax_decimal TEXT NOT NULL,
+                total_gross_decimal TEXT NOT NULL,
+                created_at_utc TEXT NOT NULL,
+                updated_at_utc TEXT NOT NULL,
+                CONSTRAINT fk_purchase_orders_supplier FOREIGN KEY (supplier_id) REFERENCES suppliers(id) ON DELETE RESTRICT,
+                CONSTRAINT ck_purchase_orders_delivery CHECK (expected_delivery_date IS NULL OR expected_delivery_date >= order_date)
+            );
+
+            CREATE INDEX IF NOT EXISTS ix_purchase_orders_supplier ON purchase_orders (supplier_id);
+            CREATE INDEX IF NOT EXISTS ix_purchase_orders_date ON purchase_orders (order_date DESC);
+            CREATE INDEX IF NOT EXISTS ix_purchase_orders_status ON purchase_orders (status);
+
+            CREATE TABLE IF NOT EXISTS purchase_order_items (
+                id TEXT NOT NULL PRIMARY KEY,
+                purchase_order_id TEXT NOT NULL,
+                position INTEGER NOT NULL CHECK (position > 0),
+                item_name TEXT NOT NULL CHECK (length(trim(item_name)) > 0),
+                description TEXT NULL CHECK (description IS NULL OR length(description) <= 2000),
+                quantity_decimal TEXT NOT NULL,
+                unit TEXT NULL CHECK (unit IS NULL OR length(unit) <= 40),
+                unit_price_net_decimal TEXT NOT NULL,
+                tax_rate_percent_decimal TEXT NOT NULL,
+                category_id TEXT NULL,
+                asset_candidate INTEGER NOT NULL DEFAULT 0 CHECK (asset_candidate IN (0,1)),
+                inventory_candidate INTEGER NOT NULL DEFAULT 0 CHECK (inventory_candidate IN (0,1)),
+                net_amount_decimal TEXT NOT NULL,
+                tax_amount_decimal TEXT NOT NULL,
+                gross_amount_decimal TEXT NOT NULL,
+                CONSTRAINT fk_purchase_order_items_order FOREIGN KEY (purchase_order_id) REFERENCES purchase_orders(id) ON DELETE RESTRICT,
+                CONSTRAINT fk_purchase_order_items_category FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE RESTRICT,
+                CONSTRAINT uq_purchase_order_items_position UNIQUE (purchase_order_id, position)
+            );
+
+            CREATE INDEX IF NOT EXISTS ix_purchase_order_items_order ON purchase_order_items (purchase_order_id, position);
+            CREATE INDEX IF NOT EXISTS ix_purchase_order_items_category ON purchase_order_items (category_id);
+
+            CREATE TABLE IF NOT EXISTS purchase_order_invoice_links (
+                id TEXT NOT NULL PRIMARY KEY,
+                purchase_order_id TEXT NOT NULL,
+                invoice_id TEXT NOT NULL,
+                note TEXT NULL CHECK (note IS NULL OR length(note) <= 2000),
+                created_at_utc TEXT NOT NULL,
+                is_voided INTEGER NOT NULL DEFAULT 0 CHECK (is_voided IN (0,1)),
+                voided_at_utc TEXT NULL,
+                void_reason TEXT NULL CHECK (void_reason IS NULL OR length(void_reason) <= 1000),
+                CONSTRAINT fk_purchase_order_invoice_links_order FOREIGN KEY (purchase_order_id) REFERENCES purchase_orders(id) ON DELETE RESTRICT,
+                CONSTRAINT fk_purchase_order_invoice_links_invoice FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON DELETE RESTRICT,
+                CONSTRAINT ck_purchase_order_invoice_links_void CHECK (
+                    (is_voided = 0 AND voided_at_utc IS NULL AND void_reason IS NULL)
+                    OR (is_voided = 1 AND voided_at_utc IS NOT NULL AND void_reason IS NOT NULL))
+            );
+
+            CREATE UNIQUE INDEX IF NOT EXISTS ux_purchase_order_invoice_links_active_pair
+                ON purchase_order_invoice_links (purchase_order_id, invoice_id) WHERE is_voided = 0;
+            CREATE INDEX IF NOT EXISTS ix_purchase_order_invoice_links_order
+                ON purchase_order_invoice_links (purchase_order_id, is_voided);
+            CREATE INDEX IF NOT EXISTS ix_purchase_order_invoice_links_invoice
+                ON purchase_order_invoice_links (invoice_id, is_voided);
+
+            CREATE TRIGGER IF NOT EXISTS trg_purchase_orders_no_delete
+            BEFORE DELETE ON purchase_orders
+            BEGIN
+                SELECT RAISE(ABORT, 'Purchase orders cannot be deleted; cancel or close them instead');
+            END;
+
+            CREATE TRIGGER IF NOT EXISTS trg_purchase_orders_identity
+            BEFORE UPDATE ON purchase_orders
+            WHEN NEW.id <> OLD.id OR NEW.order_number <> OLD.order_number OR NEW.created_at_utc <> OLD.created_at_utc
+            BEGIN
+                SELECT RAISE(ABORT, 'Purchase order identity is immutable');
+            END;
+
+            CREATE TRIGGER IF NOT EXISTS trg_purchase_order_items_identity
+            BEFORE UPDATE ON purchase_order_items
+            WHEN NEW.id <> OLD.id OR NEW.purchase_order_id <> OLD.purchase_order_id
+            BEGIN
+                SELECT RAISE(ABORT, 'Purchase order line identity is immutable');
+            END;
+
+            CREATE TRIGGER IF NOT EXISTS trg_purchase_order_invoice_links_no_delete
+            BEFORE DELETE ON purchase_order_invoice_links
+            BEGIN
+                SELECT RAISE(ABORT, 'Order/invoice links cannot be deleted; void them instead');
+            END;
+
+            CREATE TRIGGER IF NOT EXISTS trg_purchase_order_invoice_links_identity
+            BEFORE UPDATE ON purchase_order_invoice_links
+            WHEN NEW.id <> OLD.id
+                 OR NEW.purchase_order_id <> OLD.purchase_order_id
+                 OR NEW.invoice_id <> OLD.invoice_id
+                 OR IFNULL(NEW.note, '') <> IFNULL(OLD.note, '')
+                 OR NEW.created_at_utc <> OLD.created_at_utc
+            BEGIN
+                SELECT RAISE(ABORT, 'Order/invoice link identity is immutable');
+            END;
+
+            CREATE TRIGGER IF NOT EXISTS trg_purchase_orders_protect_linked_financial_identity
+            BEFORE UPDATE ON purchase_orders
+            WHEN EXISTS (
+                    SELECT 1 FROM purchase_order_invoice_links l
+                    WHERE l.purchase_order_id = OLD.id AND l.is_voided = 0)
+                 AND (NEW.supplier_id <> OLD.supplier_id OR NEW.currency_code <> OLD.currency_code)
+            BEGIN
+                SELECT RAISE(ABORT, 'Linked orders cannot change supplier or currency until invoice links are voided');
+            END;
+
+            CREATE TRIGGER IF NOT EXISTS trg_purchase_order_items_protect_linked_update
+            BEFORE UPDATE ON purchase_order_items
+            WHEN EXISTS (
+                    SELECT 1 FROM purchase_order_invoice_links l
+                    WHERE l.purchase_order_id = OLD.purchase_order_id AND l.is_voided = 0)
+            BEGIN
+                SELECT RAISE(ABORT, 'Linked order lines cannot be changed until invoice links are voided');
+            END;
+
+            CREATE TRIGGER IF NOT EXISTS trg_purchase_order_items_protect_linked_delete
+            BEFORE DELETE ON purchase_order_items
+            WHEN EXISTS (
+                    SELECT 1 FROM purchase_order_invoice_links l
+                    WHERE l.purchase_order_id = OLD.purchase_order_id AND l.is_voided = 0)
+            BEGIN
+                SELECT RAISE(ABORT, 'Linked order lines cannot be removed until invoice links are voided');
+            END;
+            """),
     ];
 }

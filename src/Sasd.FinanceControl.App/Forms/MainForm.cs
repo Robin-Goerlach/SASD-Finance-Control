@@ -9,8 +9,8 @@ namespace Sasd.FinanceControl.App.Forms;
 /// </summary>
 /// <remarks>
 /// The form contains UI construction and event forwarding only. Navigation
-/// decisions live in <see cref="MainPresenter"/>; financial use cases will live
-/// in Application/Domain services in later milestones.
+/// decisions live in <see cref="MainPresenter"/>; financial use cases live
+/// behind Application services and Infrastructure persistence boundaries.
 /// </remarks>
 public sealed class MainForm : Form, IMainView
 {
@@ -163,7 +163,7 @@ public sealed class MainForm : Form, IMainView
             AutoSize = false,
             Dock = DockStyle.Fill,
             Height = 64,
-            Text = _options.ApplicationName + Environment.NewLine + "Milestone 8",
+            Text = _options.ApplicationName + Environment.NewLine + "Milestone 10",
             TextAlign = ContentAlignment.MiddleLeft,
             Font = new Font(Font, FontStyle.Bold),
         };

@@ -86,18 +86,28 @@
 
 ## Phase 9 – Bestellungen
 
-- Bestellungen erfassen
-- Bestellpositionen verwalten
-- Lieferantenbezug herstellen
-- später Bestellung, Rechnung und Zahlung gemeinsam nachvollziehen
+**Stand: in Milestone 9 implementiert.**
+
+- Bestellungen mit stabiler SASD-Bestellnummer erfassen
+- Bestellpositionen mit stabilen IDs verwalten
+- Lieferanten-, Kategorie- und Geschäftszweckbezug herstellen
+- Asset-/Inventar-Kandidaten an Positionen markieren
+- archivierte Bestelldokumente verknüpfen
+- Bestellung und Lieferantenrechnung typisiert verknüpfen
+- Bestellung → Rechnung → Zahlung nachvollziehen, ohne Geldbewegungen doppelt zu verbuchen
+- Korrekturen von Rechnungslinks nachvollziehbar stornieren statt löschen
 
 ## Phase 10 – Berichte und Monatskontrolle
+
+**Stand: in Milestone 10 implementiert.**
 
 - Fixkosten
 - offene Rechnungen
 - ungeklärte Zahlungen
 - Vertragsfristen
 - Kosten nach Lieferant, Kategorie, Projekt und Kostenstelle
+- Währungen strikt getrennt ausweisen, solange keine belastbare Wechselkursquelle vorhanden ist
+- Monatskontrolle als operatives Review bereitstellen, ohne einen buchhalterischen Periodenabschluss vorzutäuschen
 
 ## Spätere Ausbaustufen
 
