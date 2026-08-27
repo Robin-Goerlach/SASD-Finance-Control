@@ -5,8 +5,7 @@ namespace Sasd.FinanceControl.App.Presentation;
 /// </summary>
 /// <remarks>
 /// This is presentation metadata, not business logic. Deferred modules stay
-/// visible as roadmap placeholders while Milestone 7 adds incoming invoices
-/// and stabilizes manual Banking/master-data workflows.
+/// visible as roadmap placeholders while Milestone 8 adds typed payment reconciliation and cost allocation.
 /// </remarks>
 public static class NavigationCatalog
 {
@@ -17,7 +16,7 @@ public static class NavigationCatalog
                 NavigationTarget.Dashboard,
                 "Dashboard",
                 "Technischer Startpunkt und Überblick über den aktuellen Entwicklungsstand.",
-                "Milestone 7",
+                "Milestone 8",
                 IsImplemented: true),
             [NavigationTarget.Suppliers] = new(
                 NavigationTarget.Suppliers,
@@ -48,6 +47,12 @@ public static class NavigationCatalog
                 "Zahlungszuordnung",
                 "Unveränderliche Bankbewegungen fachlich mit Lieferanten, Kategorien und Klärungsstatus erklären.",
                 "Phase 5 – Zahlungszuordnung",
+                IsImplemented: true),
+            [NavigationTarget.Reconciliation] = new(
+                NavigationTarget.Reconciliation,
+                "Zahlungsabgleich",
+                "Rechnungen und Verträge mit Bankbewegungen abgleichen sowie Rechnungspositionen Projekten/Kostenstellen zuordnen.",
+                "Phase 8 – Zahlungsabgleich & Kostenallokation",
                 IsImplemented: true),
             [NavigationTarget.Contracts] = new(
                 NavigationTarget.Contracts,

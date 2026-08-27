@@ -8,6 +8,7 @@ public enum NavigationTarget
     Dashboard,
     Banking,
     Payments,
+    Reconciliation,
     Suppliers,
     Categories,
     Contracts,

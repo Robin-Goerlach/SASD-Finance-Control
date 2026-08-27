@@ -6,7 +6,7 @@ namespace Sasd.FinanceControl.Domain.Entities;
 /// <remarks>
 /// The invoice explains a liability but does not assert that money has moved.
 /// Actual payment remains represented exclusively by immutable bank
-/// transactions. Milestone 8 will connect both concepts through allocations.
+/// transactions. Milestone 8 connects both concepts through explicit payment allocations.
 /// </remarks>
 public sealed class Invoice
 {

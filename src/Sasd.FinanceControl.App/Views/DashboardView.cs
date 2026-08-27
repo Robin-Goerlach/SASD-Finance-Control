@@ -3,8 +3,8 @@ using Sasd.FinanceControl.App.Presentation;
 namespace Sasd.FinanceControl.App.Views;
 
 /// <summary>
-/// Displays a truthful Milestone 7 dashboard without inventing accounting
-/// figures that are not yet derived from the domain model.
+/// Displays a truthful Milestone 8 dashboard without inventing accounting
+/// figures that are not derived from persisted domain relations.
 /// </summary>
 public sealed class DashboardView : UserControl
 {
@@ -24,34 +24,34 @@ public sealed class DashboardView : UserControl
         };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
 
-        layout.Controls.Add(CreateHeading("Milestone 7 – Eingangsrechnungen bereit"));
+        layout.Controls.Add(CreateHeading("Milestone 8 – Zahlungsabgleich & Kostenallokation"));
         layout.Controls.Add(CreateParagraph(
-            "Eingangsrechnungen können jetzt mit Lieferant, Rechnungsdatum, Fälligkeit, Leistungszeitraum und stabilen " +
-            "Rechnungspositionen erfasst sowie mit bereits archivierten Dokumenten verknüpft werden."));
+            "Eingangsrechnungen können jetzt mit konkreten unveränderlichen Banktransaktionen abgeglichen werden. " +
+            "Teilzahlungen und die Aufteilung einer Bankzahlung auf mehrere Rechnungen werden über eigene Allokationsdatensätze abgebildet."));
 
         layout.Controls.Add(CreateGroup(
-            "Banking ergänzt",
-            "Neben CSV-Importen können Kontoauszüge jetzt auch manuell erfasst werden. Bis zum Abschließen bleibt die Eingabe " +
-            "bearbeitbar; danach wird ein CSV-Nachweis archiviert und derselbe unveränderliche Banking-Pfad wie beim Import verwendet."));
+            "Abgeleiteter Zahlungsstatus",
+            "Offen, teilbezahlt und bezahlt werden nicht manuell gesetzt. Der Status entsteht aus der Rechnungssumme und den aktiven Zahlungsallokationen. " +
+            "Stornierte Allokationen bleiben als Historie erhalten und zählen nicht mehr zum Zahlungsstand."));
+
+        layout.Controls.Add(CreateGroup(
+            "Verträge und tatsächliche Zahlungen",
+            "Banktransaktionen können zusätzlich mit Verträgen und Abonnements verknüpft werden. Diese Vertragsverknüpfung ist bewusst keine zweite Geldallokation, " +
+            "sondern erklärt, welcher Vertrag eine reale Bankbewegung verursacht hat."));
+
+        layout.Controls.Add(CreateGroup(
+            "Projekte & Kostenstellen",
+            "Rechnungspositionen können auf Projekte, Kostenstellen oder beide Dimensionen verteilt werden. Die Kostenallokation arbeitet mit Netto-Beträgen; " +
+            "dadurch bleibt Vorsteuer von den eigentlichen Projekt-/Kostenstellenkosten getrennt."));
 
         layout.Controls.Add(CreateGroup(
             "Fachlicher Leitgrundsatz",
-            "Der Kontoauszug bleibt der Single Point of Truth für tatsächlich geflossene Zahlungen. Eine Rechnung beschreibt " +
-            "eine Forderung des Lieferanten, behauptet aber noch nicht, dass diese bezahlt wurde."));
+            "Der Kontoauszug bleibt der Single Point of Truth für tatsächlich geflossene Zahlungen. Rechnungen, Verträge und Allokationen erklären die Bankbewegung, " +
+            "verändern sie aber niemals."));
 
         layout.Controls.Add(CreateGroup(
-            "Stabile Rechnungspositionen",
-            "Jede Rechnungsposition besitzt bereits eine stabile technische ID. Das ist die Grundlage dafür, Positionen später " +
-            "sauber auf Projekte und Kostenstellen aufzuteilen, ohne historische Rechnungsdaten umzubauen."));
-
-        layout.Controls.Add(CreateGroup(
-            "Zahlungsabgleich folgt",
-            "Milestone 8 verbindet Rechnungen und Verträge mit unveränderlichen Banktransaktionen. Erst daraus werden bezahlt, " +
-            "teilbezahlt oder offen abgeleitet; ein manuell gesetztes 'bezahlt'-Kennzeichen wird bewusst vermieden."));
-
-        layout.Controls.Add(CreateGroup(
-            "Noch nicht implementiert",
-            "Bestellungen, Berichte und eine Benutzeroberfläche für Einstellungen bleiben bewusst spätere Ausbaustufen."));
+            "Als Nächstes",
+            "Milestone 9 ist für Bestellungen und Bestellpositionen vorgesehen. Berichte und Monatskontrolle folgen danach in Milestone 10."));
 
         if (status is not null)
         {

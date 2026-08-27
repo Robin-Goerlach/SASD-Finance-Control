@@ -30,6 +30,11 @@ public interface IBankingRepository
         BankStatementSearchCriteria criteria,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Gets one immutable bank transaction by persistence id.</summary>
+    Task<BankTransaction?> GetTransactionByIdAsync(
+        int bankTransactionId,
+        CancellationToken cancellationToken = default);
+
     /// <summary>Searches immutable transactions.</summary>
     Task<IReadOnlyList<BankTransaction>> SearchTransactionsAsync(
         BankTransactionSearchCriteria criteria,

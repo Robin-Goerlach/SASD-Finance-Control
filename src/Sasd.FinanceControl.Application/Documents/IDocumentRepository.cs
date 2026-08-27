@@ -37,9 +37,17 @@ public interface IDocumentRepository
         Guid documentId,
         CancellationToken cancellationToken = default);
 
-    /// <summary>Gets all document links that point to one business object.</summary>
+    /// <summary>
+    /// Gets all document links that point to one business object.
+    /// </summary>
+    /// <remarks>
+    /// The default implementation intentionally returns an empty result. This keeps lightweight
+    /// in-memory test doubles from older milestones source-compatible while production repositories
+    /// can provide the real query implementation. The SQLite repository overrides this method.
+    /// </remarks>
     Task<IReadOnlyList<DocumentLink>> GetLinksByTargetAsync(
         DocumentLinkTargetType targetType,
         Guid targetId,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<DocumentLink>>(Array.Empty<DocumentLink>());
 }

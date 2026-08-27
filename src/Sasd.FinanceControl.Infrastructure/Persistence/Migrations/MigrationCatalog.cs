@@ -465,5 +465,246 @@ public static class MigrationCatalog
                 SELECT RAISE(ABORT, 'Invoice-line identity is immutable');
             END;
             """),
+        new DatabaseMigration(
+            7,
+            "Milestone 8 payment reconciliation and cost allocation",
+            """
+            CREATE TABLE IF NOT EXISTS projects (
+                id TEXT NOT NULL PRIMARY KEY,
+                project_number TEXT NOT NULL COLLATE NOCASE UNIQUE,
+                name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+                description TEXT NULL,
+                start_date TEXT NULL,
+                end_date TEXT NULL,
+                is_active INTEGER NOT NULL CHECK (is_active IN (0, 1)),
+                created_at_utc TEXT NOT NULL,
+                updated_at_utc TEXT NOT NULL,
+                CONSTRAINT ck_projects_dates CHECK (start_date IS NULL OR end_date IS NULL OR end_date >= start_date)
+            );
+
+            CREATE INDEX IF NOT EXISTS ix_projects_name ON projects (name COLLATE NOCASE);
+            CREATE INDEX IF NOT EXISTS ix_projects_active ON projects (is_active);
+
+            CREATE TABLE IF NOT EXISTS cost_centers (
+                id TEXT NOT NULL PRIMARY KEY,
+                code TEXT NOT NULL COLLATE NOCASE UNIQUE,
+                name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+                description TEXT NULL,
+                is_active INTEGER NOT NULL CHECK (is_active IN (0, 1)),
+                created_at_utc TEXT NOT NULL,
+                updated_at_utc TEXT NOT NULL
+            );
+
+            CREATE INDEX IF NOT EXISTS ix_cost_centers_name ON cost_centers (name COLLATE NOCASE);
+            CREATE INDEX IF NOT EXISTS ix_cost_centers_active ON cost_centers (is_active);
+
+            CREATE TABLE IF NOT EXISTS invoice_payment_allocations (
+                id TEXT NOT NULL PRIMARY KEY,
+                invoice_id TEXT NOT NULL,
+                bank_transaction_id INTEGER NOT NULL,
+                amount_decimal TEXT NOT NULL,
+                note TEXT NULL CHECK (note IS NULL OR length(note) <= 2000),
+                created_at_utc TEXT NOT NULL,
+                is_voided INTEGER NOT NULL DEFAULT 0 CHECK (is_voided IN (0, 1)),
+                voided_at_utc TEXT NULL,
+                void_reason TEXT NULL CHECK (void_reason IS NULL OR length(void_reason) <= 1000),
+                CONSTRAINT fk_invoice_payment_allocations_invoice
+                    FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON DELETE RESTRICT,
+                CONSTRAINT fk_invoice_payment_allocations_transaction
+                    FOREIGN KEY (bank_transaction_id) REFERENCES bank_transactions(id) ON DELETE RESTRICT,
+                CONSTRAINT ck_invoice_payment_allocations_void
+                    CHECK ((is_voided = 0 AND voided_at_utc IS NULL AND void_reason IS NULL)
+                        OR (is_voided = 1 AND voided_at_utc IS NOT NULL AND void_reason IS NOT NULL))
+            );
+
+            CREATE UNIQUE INDEX IF NOT EXISTS ux_invoice_payment_allocations_active_pair
+                ON invoice_payment_allocations (invoice_id, bank_transaction_id)
+                WHERE is_voided = 0;
+            CREATE INDEX IF NOT EXISTS ix_invoice_payment_allocations_invoice
+                ON invoice_payment_allocations (invoice_id, is_voided);
+            CREATE INDEX IF NOT EXISTS ix_invoice_payment_allocations_transaction
+                ON invoice_payment_allocations (bank_transaction_id, is_voided);
+
+            CREATE TABLE IF NOT EXISTS contract_payment_matches (
+                id TEXT NOT NULL PRIMARY KEY,
+                contract_id TEXT NOT NULL,
+                bank_transaction_id INTEGER NOT NULL,
+                note TEXT NULL CHECK (note IS NULL OR length(note) <= 2000),
+                created_at_utc TEXT NOT NULL,
+                is_voided INTEGER NOT NULL DEFAULT 0 CHECK (is_voided IN (0, 1)),
+                voided_at_utc TEXT NULL,
+                void_reason TEXT NULL CHECK (void_reason IS NULL OR length(void_reason) <= 1000),
+                CONSTRAINT fk_contract_payment_matches_contract
+                    FOREIGN KEY (contract_id) REFERENCES contracts(id) ON DELETE RESTRICT,
+                CONSTRAINT fk_contract_payment_matches_transaction
+                    FOREIGN KEY (bank_transaction_id) REFERENCES bank_transactions(id) ON DELETE RESTRICT,
+                CONSTRAINT ck_contract_payment_matches_void
+                    CHECK ((is_voided = 0 AND voided_at_utc IS NULL AND void_reason IS NULL)
+                        OR (is_voided = 1 AND voided_at_utc IS NOT NULL AND void_reason IS NOT NULL))
+            );
+
+            CREATE UNIQUE INDEX IF NOT EXISTS ux_contract_payment_matches_active_pair
+                ON contract_payment_matches (contract_id, bank_transaction_id)
+                WHERE is_voided = 0;
+            CREATE INDEX IF NOT EXISTS ix_contract_payment_matches_contract
+                ON contract_payment_matches (contract_id, is_voided);
+            CREATE INDEX IF NOT EXISTS ix_contract_payment_matches_transaction
+                ON contract_payment_matches (bank_transaction_id, is_voided);
+
+            CREATE TABLE IF NOT EXISTS invoice_line_cost_allocations (
+                id TEXT NOT NULL PRIMARY KEY,
+                invoice_line_id TEXT NOT NULL,
+                project_id TEXT NULL,
+                cost_center_id TEXT NULL,
+                net_amount_decimal TEXT NOT NULL,
+                note TEXT NULL CHECK (note IS NULL OR length(note) <= 2000),
+                created_at_utc TEXT NOT NULL,
+                is_voided INTEGER NOT NULL DEFAULT 0 CHECK (is_voided IN (0, 1)),
+                voided_at_utc TEXT NULL,
+                void_reason TEXT NULL CHECK (void_reason IS NULL OR length(void_reason) <= 1000),
+                CONSTRAINT fk_invoice_line_cost_allocations_line
+                    FOREIGN KEY (invoice_line_id) REFERENCES invoice_lines(id) ON DELETE RESTRICT,
+                CONSTRAINT fk_invoice_line_cost_allocations_project
+                    FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE RESTRICT,
+                CONSTRAINT fk_invoice_line_cost_allocations_cost_center
+                    FOREIGN KEY (cost_center_id) REFERENCES cost_centers(id) ON DELETE RESTRICT,
+                CONSTRAINT ck_invoice_line_cost_allocations_target
+                    CHECK (project_id IS NOT NULL OR cost_center_id IS NOT NULL),
+                CONSTRAINT ck_invoice_line_cost_allocations_void
+                    CHECK ((is_voided = 0 AND voided_at_utc IS NULL AND void_reason IS NULL)
+                        OR (is_voided = 1 AND voided_at_utc IS NOT NULL AND void_reason IS NOT NULL))
+            );
+
+            CREATE INDEX IF NOT EXISTS ix_invoice_line_cost_allocations_line
+                ON invoice_line_cost_allocations (invoice_line_id, is_voided);
+            CREATE INDEX IF NOT EXISTS ix_invoice_line_cost_allocations_project
+                ON invoice_line_cost_allocations (project_id, is_voided);
+            CREATE INDEX IF NOT EXISTS ix_invoice_line_cost_allocations_cost_center
+                ON invoice_line_cost_allocations (cost_center_id, is_voided);
+
+            -- Master data is deactivated instead of deleted so historic cost
+            -- allocations remain readable and referentially stable.
+            CREATE TRIGGER IF NOT EXISTS trg_projects_no_delete
+            BEFORE DELETE ON projects
+            BEGIN
+                SELECT RAISE(ABORT, 'Projects cannot be deleted; deactivate them instead');
+            END;
+
+            CREATE TRIGGER IF NOT EXISTS trg_cost_centers_no_delete
+            BEFORE DELETE ON cost_centers
+            BEGIN
+                SELECT RAISE(ABORT, 'Cost centres cannot be deleted; deactivate them instead');
+            END;
+
+            CREATE TRIGGER IF NOT EXISTS trg_projects_identity
+            BEFORE UPDATE ON projects
+            WHEN NEW.id <> OLD.id OR NEW.project_number <> OLD.project_number OR NEW.created_at_utc <> OLD.created_at_utc
+            BEGIN
+                SELECT RAISE(ABORT, 'Project identity is immutable');
+            END;
+
+            CREATE TRIGGER IF NOT EXISTS trg_cost_centers_identity
+            BEFORE UPDATE ON cost_centers
+            WHEN NEW.id <> OLD.id OR NEW.code <> OLD.code OR NEW.created_at_utc <> OLD.created_at_utc
+            BEGIN
+                SELECT RAISE(ABORT, 'Cost-centre identity is immutable');
+            END;
+
+            -- Reconciliation records are append/void history. Only their void
+            -- state may change after creation; source identity and amounts stay stable.
+            CREATE TRIGGER IF NOT EXISTS trg_invoice_payment_allocations_no_delete
+            BEFORE DELETE ON invoice_payment_allocations
+            BEGIN
+                SELECT RAISE(ABORT, 'Invoice payment allocations cannot be deleted; void them instead');
+            END;
+
+            CREATE TRIGGER IF NOT EXISTS trg_invoice_payment_allocations_identity
+            BEFORE UPDATE ON invoice_payment_allocations
+            WHEN NEW.id <> OLD.id
+                 OR NEW.invoice_id <> OLD.invoice_id
+                 OR NEW.bank_transaction_id <> OLD.bank_transaction_id
+                 OR NEW.amount_decimal <> OLD.amount_decimal
+                 OR IFNULL(NEW.note, '') <> IFNULL(OLD.note, '')
+                 OR NEW.created_at_utc <> OLD.created_at_utc
+            BEGIN
+                SELECT RAISE(ABORT, 'Invoice payment allocation identity is immutable');
+            END;
+
+            CREATE TRIGGER IF NOT EXISTS trg_contract_payment_matches_no_delete
+            BEFORE DELETE ON contract_payment_matches
+            BEGIN
+                SELECT RAISE(ABORT, 'Contract payment matches cannot be deleted; void them instead');
+            END;
+
+            CREATE TRIGGER IF NOT EXISTS trg_contract_payment_matches_identity
+            BEFORE UPDATE ON contract_payment_matches
+            WHEN NEW.id <> OLD.id
+                 OR NEW.contract_id <> OLD.contract_id
+                 OR NEW.bank_transaction_id <> OLD.bank_transaction_id
+                 OR IFNULL(NEW.note, '') <> IFNULL(OLD.note, '')
+                 OR NEW.created_at_utc <> OLD.created_at_utc
+            BEGIN
+                SELECT RAISE(ABORT, 'Contract payment match identity is immutable');
+            END;
+
+            CREATE TRIGGER IF NOT EXISTS trg_invoice_line_cost_allocations_no_delete
+            BEFORE DELETE ON invoice_line_cost_allocations
+            BEGIN
+                SELECT RAISE(ABORT, 'Invoice line cost allocations cannot be deleted; void them instead');
+            END;
+
+            CREATE TRIGGER IF NOT EXISTS trg_invoice_line_cost_allocations_identity
+            BEFORE UPDATE ON invoice_line_cost_allocations
+            WHEN NEW.id <> OLD.id
+                 OR NEW.invoice_line_id <> OLD.invoice_line_id
+                 OR IFNULL(NEW.project_id, '') <> IFNULL(OLD.project_id, '')
+                 OR IFNULL(NEW.cost_center_id, '') <> IFNULL(OLD.cost_center_id, '')
+                 OR NEW.net_amount_decimal <> OLD.net_amount_decimal
+                 OR IFNULL(NEW.note, '') <> IFNULL(OLD.note, '')
+                 OR NEW.created_at_utc <> OLD.created_at_utc
+            BEGIN
+                SELECT RAISE(ABORT, 'Invoice line cost allocation identity is immutable');
+            END;
+
+            -- Once financial relations exist, changing/removing the underlying
+            -- invoice line would make derived payment/cost figures ambiguous.
+            -- Corrections must first void the dependent allocations.
+            CREATE TRIGGER IF NOT EXISTS trg_invoice_lines_protect_allocated_update
+            BEFORE UPDATE ON invoice_lines
+            WHEN EXISTS (
+                    SELECT 1 FROM invoice_line_cost_allocations a
+                    WHERE a.invoice_line_id = OLD.id AND a.is_voided = 0)
+                 OR EXISTS (
+                    SELECT 1 FROM invoice_payment_allocations p
+                    WHERE p.invoice_id = OLD.invoice_id AND p.is_voided = 0)
+            BEGIN
+                SELECT RAISE(ABORT, 'Allocated invoice lines cannot be changed until allocations are voided');
+            END;
+
+            CREATE TRIGGER IF NOT EXISTS trg_invoice_lines_protect_allocated_delete
+            BEFORE DELETE ON invoice_lines
+            WHEN EXISTS (
+                    SELECT 1 FROM invoice_line_cost_allocations a
+                    WHERE a.invoice_line_id = OLD.id AND a.is_voided = 0)
+                 OR EXISTS (
+                    SELECT 1 FROM invoice_payment_allocations p
+                    WHERE p.invoice_id = OLD.invoice_id AND p.is_voided = 0)
+            BEGIN
+                SELECT RAISE(ABORT, 'Allocated invoice lines cannot be removed until allocations are voided');
+            END;
+
+            CREATE TRIGGER IF NOT EXISTS trg_invoices_protect_paid_financial_identity
+            BEFORE UPDATE ON invoices
+            WHEN EXISTS (
+                    SELECT 1 FROM invoice_payment_allocations p
+                    WHERE p.invoice_id = OLD.id AND p.is_voided = 0)
+                 AND (
+                    NEW.supplier_id <> OLD.supplier_id
+                    OR NEW.currency_code <> OLD.currency_code
+                    OR NEW.status = 'cancelled')
+            BEGIN
+                SELECT RAISE(ABORT, 'Paid invoices cannot change supplier/currency or be cancelled until payment allocations are voided');
+            END;
+            """),
     ];
 }

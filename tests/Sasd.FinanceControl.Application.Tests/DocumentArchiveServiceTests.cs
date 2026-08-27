@@ -151,13 +151,6 @@ public sealed class DocumentArchiveServiceTests
 
         public Task<IReadOnlyList<DocumentLink>> GetLinksAsync(Guid documentId, CancellationToken cancellationToken = default)
             => Task.FromResult<IReadOnlyList<DocumentLink>>(Links.Where(item => item.DocumentId == documentId).ToArray());
-
-        public Task<IReadOnlyList<DocumentLink>> GetLinksByTargetAsync(
-            DocumentLinkTargetType targetType,
-            Guid targetId,
-            CancellationToken cancellationToken = default)
-            => Task.FromResult<IReadOnlyList<DocumentLink>>(
-                Links.Where(item => item.TargetType == targetType && item.TargetId == targetId).ToArray());
     }
 
     private sealed class FakeDocumentStorage : IDocumentStorage

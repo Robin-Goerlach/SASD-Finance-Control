@@ -6,13 +6,13 @@ namespace Sasd.FinanceControl.App.Tests;
 public sealed class NavigationCatalogTests
 {
     [Fact]
-    public void Get_Dashboard_ReturnsImplementedMilestoneSevenPage()
+    public void Get_Dashboard_ReturnsImplementedMilestoneEightPage()
     {
         var page = NavigationCatalog.Get(NavigationTarget.Dashboard);
 
         Assert.Equal("Dashboard", page.Title);
         Assert.True(page.IsImplemented);
-        Assert.Equal("Milestone 7", page.RoadmapPhase);
+        Assert.Equal("Milestone 8", page.RoadmapPhase);
     }
 
     [Theory]
@@ -21,9 +21,10 @@ public sealed class NavigationCatalogTests
     [InlineData(NavigationTarget.Documents)]
     [InlineData(NavigationTarget.Banking)]
     [InlineData(NavigationTarget.Payments)]
+    [InlineData(NavigationTarget.Reconciliation)]
     [InlineData(NavigationTarget.Contracts)]
     [InlineData(NavigationTarget.Invoices)]
-    public void Get_ImplementedMilestoneSevenPages_AreEnabled(NavigationTarget target)
+    public void Get_ImplementedPagesThroughMilestoneEight_AreEnabled(NavigationTarget target)
     {
         Assert.True(NavigationCatalog.Get(target).IsImplemented);
     }
@@ -46,6 +47,17 @@ public sealed class NavigationCatalogTests
         Assert.True(page.IsImplemented);
         Assert.Equal("Rechnungen", page.Title);
         Assert.Contains("Phase 7", page.RoadmapPhase);
+    }
+
+
+    [Fact]
+    public void Get_Reconciliation_IsImplementedInPhaseEight()
+    {
+        var page = NavigationCatalog.Get(NavigationTarget.Reconciliation);
+
+        Assert.True(page.IsImplemented);
+        Assert.Equal("Zahlungsabgleich", page.Title);
+        Assert.Contains("Phase 8", page.RoadmapPhase);
     }
 
     [Fact]

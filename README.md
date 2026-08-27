@@ -58,17 +58,18 @@ scripts/
 
 Dieses Projekt dient zunächst der internen Kontrolle und Dokumentation. Steuerliche und buchhalterische Verarbeitung bleibt zunächst außerhalb des Systems und muss mit Steuerberater oder Buchhaltungsstelle abgestimmt werden.
 
-## Empfohlener nächster Schritt
-
-Milestone 8 verbindet die jetzt vorhandenen Fachobjekte belastbar miteinander:
-
-1. Rechnungen konkreten Banktransaktionen zuordnen
-2. Teilzahlungen und Mehrfachzuordnungen unterstützen
-3. Verträge mit tatsächlichen Zahlungen abgleichen
-4. Rechnungspositionen Projekten und Kostenstellen zuordnen
-5. Zahlungsstatus ausschließlich aus diesen Beziehungen ableiten
-
-
 ## Aktueller Entwicklungsstand
 
-Milestone 7 ergänzt Eingangsrechnungen mit stabilen Rechnungspositionen und Dokumentverknüpfungen. Kontoauszüge können neben CSV-Importen nun auch manuell erfasst und anschließend unveränderlich abgeschlossen werden. Der Zahlungsstatus von Rechnungen wird bewusst erst aus dem späteren Abgleich mit Banktransaktionen abgeleitet.
+Milestone 8 verbindet die vorhandenen Finanzobjekte belastbar miteinander:
+
+- Rechnungen können konkreten Banktransaktionen zugeordnet werden.
+- Teilzahlungen und die Aufteilung einer Banktransaktion auf mehrere Rechnungen werden unterstützt.
+- Der Zahlungsstatus `offen / teilbezahlt / bezahlt` wird ausschließlich aus aktiven Allokationen abgeleitet.
+- Verträge können mit tatsächlichen Bankzahlungen verknüpft werden, ohne Geldbeträge doppelt zu verbuchen.
+- Projekte und Kostenstellen sind eigenständige Stammdaten.
+- Rechnungspositionen können mit Netto-Beträgen auf Projekt, Kostenstelle oder beide Dimensionen verteilt werden.
+- Korrekturen erfolgen durch Stornieren (Void) und bleiben historisch nachvollziehbar.
+
+## Nächster geplanter Schritt
+
+Milestone 9 ergänzt Bestellungen und Bestellpositionen. Danach folgt Milestone 10 mit Berichten und Monatskontrolle.

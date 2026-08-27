@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Sasd.FinanceControl.Application.Documents;
 using Sasd.FinanceControl.Application.Invoices;
+using Sasd.FinanceControl.Application.Reconciliation;
 using Sasd.FinanceControl.Application.Suppliers;
 using Sasd.FinanceControl.App.Services;
 using Sasd.FinanceControl.Domain.Entities;
@@ -13,6 +14,7 @@ namespace Sasd.FinanceControl.App.Views.Invoices;
 public sealed class InvoiceManagementView : UserControl
 {
     private readonly InvoiceService _invoiceService;
+    private readonly ReconciliationService _reconciliationService;
     private readonly SupplierService _supplierService;
     private readonly DocumentArchiveService _documentArchive;
     private readonly IUserNotificationService _notifications;
@@ -26,12 +28,14 @@ public sealed class InvoiceManagementView : UserControl
     /// <summary>Initializes the invoice workspace.</summary>
     public InvoiceManagementView(
         InvoiceService invoiceService,
+        ReconciliationService reconciliationService,
         SupplierService supplierService,
         DocumentArchiveService documentArchive,
         IUserNotificationService notifications,
         ILogger<InvoiceManagementView> logger)
     {
         _invoiceService = invoiceService;
+        _reconciliationService = reconciliationService;
         _supplierService = supplierService;
         _documentArchive = documentArchive;
         _notifications = notifications;
@@ -128,17 +132,24 @@ public sealed class InvoiceManagementView : UserControl
             var items = await _invoiceService.SearchAsync(
                 new InvoiceSearchCriteria(_search.Text, null, status, _includeCancelled.Checked),
                 _lifetime.Token);
-            _grid.DataSource = items.Select(item => new InvoiceRow(
-                item.Id,
-                item.InvoiceNumber,
-                $"{item.SupplierNumber} – {item.SupplierName}",
-                item.ExternalInvoiceNumber ?? string.Empty,
-                item.InvoiceDate.ToString("dd.MM.yyyy"),
-                item.DueDate?.ToString("dd.MM.yyyy") ?? string.Empty,
-                StatusText(item.Status),
-                $"{item.GrossAmount:N2} {item.CurrencyCode}",
-                item.LineCount,
-                "Abgleich folgt in Milestone 8")).ToList();
+            var rows = new List<InvoiceRow>(items.Count);
+            foreach (var item in items)
+            {
+                var payment = await _reconciliationService
+                    .GetInvoicePaymentSummaryAsync(item.Id, _lifetime.Token);
+                rows.Add(new InvoiceRow(
+                    item.Id,
+                    item.InvoiceNumber,
+                    $"{item.SupplierNumber} – {item.SupplierName}",
+                    item.ExternalInvoiceNumber ?? string.Empty,
+                    item.InvoiceDate.ToString("dd.MM.yyyy"),
+                    item.DueDate?.ToString("dd.MM.yyyy") ?? string.Empty,
+                    StatusText(item.Status),
+                    $"{item.GrossAmount:N2} {item.CurrencyCode}",
+                    item.LineCount,
+                    PaymentStatusText(payment)));
+            }
+            _grid.DataSource = rows;
             _grid.ClearSelection();
             if (selectId is Guid id)
             {
@@ -292,6 +303,29 @@ public sealed class InvoiceManagementView : UserControl
     {
         _logger.LogError(exception, "{Message}", message);
         _notifications.ShowError("Rechnungen", message + Environment.NewLine + exception.Message);
+    }
+
+
+    private static string PaymentStatusText(InvoicePaymentSummary payment)
+    {
+        if (payment.InvoiceStatus == InvoiceStatus.Cancelled)
+        {
+            return "Storniert";
+        }
+
+        if (payment.InvoiceStatus == InvoiceStatus.Draft)
+        {
+            return "Entwurf";
+        }
+
+        return payment.CoverageStatus switch
+        {
+            InvoicePaymentCoverageStatus.Open => $"Offen: {payment.OutstandingAmount:N2} {payment.CurrencyCode}",
+            InvoicePaymentCoverageStatus.PartiallyPaid =>
+                $"Teilbezahlt: {payment.PaidAmount:N2} / {payment.GrossAmount:N2} {payment.CurrencyCode}",
+            InvoicePaymentCoverageStatus.Paid => $"Bezahlt: {payment.PaidAmount:N2} {payment.CurrencyCode}",
+            _ => payment.CoverageStatus.ToString(),
+        };
     }
 
     private static string StatusText(InvoiceStatus status)

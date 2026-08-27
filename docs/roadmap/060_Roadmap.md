@@ -74,11 +74,15 @@
 
 ## Phase 8 – Zahlungsabgleich und Kostenallokation
 
+**Stand: in Milestone 8 implementiert.**
+
 - Rechnungen mit konkreten Banktransaktionen verknüpfen
 - Teilzahlungen und Mehrfachzuordnungen unterstützen
 - Verträge und tatsächliche Zahlungen gegenüberstellen
 - Rechnungspositionen Projekten und Kostenstellen zuordnen
 - offene, teilbezahlte und bezahlte Beträge aus belastbaren Beziehungen ableiten
+- Projekte und Kostenstellen als getrennte Stammdimensionen verwalten
+- fehlerhafte Zuordnungen nachvollziehbar stornieren statt löschen
 
 ## Phase 9 – Bestellungen
 

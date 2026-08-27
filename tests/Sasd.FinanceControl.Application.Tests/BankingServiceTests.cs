@@ -111,6 +111,9 @@ public sealed class BankingServiceTests
         public Task<IReadOnlyList<BankStatementSummary>> SearchStatementsAsync(BankStatementSearchCriteria criteria, CancellationToken cancellationToken = default)
             => Task.FromResult<IReadOnlyList<BankStatementSummary>>([]);
 
+        public Task<BankTransaction?> GetTransactionByIdAsync(int bankTransactionId, CancellationToken cancellationToken = default)
+            => Task.FromResult<BankTransaction?>(null);
+
         public Task<IReadOnlyList<BankTransaction>> SearchTransactionsAsync(BankTransactionSearchCriteria criteria, CancellationToken cancellationToken = default)
             => Task.FromResult<IReadOnlyList<BankTransaction>>([]);
     }

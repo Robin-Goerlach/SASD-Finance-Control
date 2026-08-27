@@ -7,6 +7,7 @@ using Sasd.FinanceControl.Application.Documents;
 using Sasd.FinanceControl.Application.Contracts;
 using Sasd.FinanceControl.Application.Invoices;
 using Sasd.FinanceControl.Application.Payments;
+using Sasd.FinanceControl.Application.Reconciliation;
 using Sasd.FinanceControl.Infrastructure.Documents;
 using Sasd.FinanceControl.Application.Persistence;
 using Sasd.FinanceControl.Application.Suppliers;
@@ -33,7 +34,7 @@ internal static class Program
 
     /// <summary>
     /// Starts the desktop host, validates startup prerequisites, migrates the
-    /// local database and composes all services implemented through Milestone 7.
+    /// local database and composes all services implemented through Milestone 8.
     /// </summary>
     /// <returns>Zero for a normal shutdown; non-zero for startup failure.</returns>
     [STAThread]
@@ -153,6 +154,9 @@ internal static class Program
         services.AddSingleton<IPaymentAssignmentRepository, SqlitePaymentAssignmentRepository>();
         services.AddSingleton<IContractRepository, SqliteContractRepository>();
         services.AddSingleton<IInvoiceRepository, SqliteInvoiceRepository>();
+        services.AddSingleton<IProjectRepository, SqliteProjectRepository>();
+        services.AddSingleton<ICostCenterRepository, SqliteCostCenterRepository>();
+        services.AddSingleton<IReconciliationRepository, SqliteReconciliationRepository>();
         services.AddSingleton<IBankStatementFileImporter, CsvBankStatementFileImporter>();
         services.AddSingleton<IManualBankStatementSourceWriter, ManualBankStatementCsvWriter>();
         services.AddSingleton<IDocumentRepository, SqliteDocumentRepository>();
@@ -165,6 +169,7 @@ internal static class Program
         services.AddSingleton<PaymentAssignmentService>();
         services.AddSingleton<ContractService>();
         services.AddSingleton<InvoiceService>();
+        services.AddSingleton<ReconciliationService>();
         services.AddSingleton<DocumentArchiveService>();
 
         services.AddSingleton<IUserNotificationService, WinFormsUserNotificationService>();

@@ -164,6 +164,22 @@ public sealed class SqliteBankingRepository : IBankingRepository
     }
 
     /// <inheritdoc />
+    public async Task<BankTransaction?> GetTransactionByIdAsync(int bankTransactionId, CancellationToken cancellationToken = default)
+    {
+        if (bankTransactionId <= 0)
+        {
+            return null;
+        }
+
+        await using var connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = connection.CreateCommand();
+        command.CommandText = TransactionSelect + " WHERE id = $id;";
+        command.Parameters.AddWithValue("$id", bankTransactionId);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        return await reader.ReadAsync(cancellationToken).ConfigureAwait(false) ? ReadTransaction(reader) : null;
+    }
+
+    /// <inheritdoc />
     public async Task<IReadOnlyList<BankTransaction>> SearchTransactionsAsync(BankTransactionSearchCriteria criteria, CancellationToken cancellationToken = default)
     {
         await using var connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken).ConfigureAwait(false);

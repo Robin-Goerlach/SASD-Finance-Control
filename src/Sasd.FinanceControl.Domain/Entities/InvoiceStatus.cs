@@ -5,7 +5,7 @@ namespace Sasd.FinanceControl.Domain.Entities;
 /// </summary>
 /// <remarks>
 /// Payment state is deliberately not encoded here. From Milestone 8 onward it
-/// will be derived from links to immutable bank transactions. This prevents a
+/// is derived from links to immutable bank transactions. This prevents a
 /// manually selected "paid" flag from contradicting the bank statement.
 /// </remarks>
 public enum InvoiceStatus
