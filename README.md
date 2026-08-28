@@ -61,19 +61,20 @@ Dieses Projekt dient zunächst der internen Kontrolle und Dokumentation. Steuerl
 
 ## Aktueller Entwicklungsstand
 
-Milestone 10 ergänzt **Berichte und Monatskontrolle**:
+Milestone 12 ergänzt **Einstellungen und verifizierte lokale Backups**:
 
-- Ein Kalender-Monat kann als konsistente Berichtssicht ausgewählt werden.
-- Bankein- und -ausgänge werden exakt je Währung verdichtet.
-- Offene und überfällige Eingangsrechnungen werden aus Rechnungsbeträgen und aktiven Zahlungsallokationen abgeleitet.
-- Ungeklärte Bankbewegungen werden als Arbeitsvorrat sichtbar.
-- Wiederkehrende Vertragszahlungen werden auf monatliche und jährliche Vergleichswerte normalisiert.
-- Kündigungsfristen des ausgewählten Monats werden gemeinsam angezeigt.
-- Kosten nach Lieferant und Kategorie basieren auf tatsächlichen Bankabflüssen.
-- Kosten nach Projekt und Kostenstelle basieren auf zugeordneten Netto-Rechnungspositionen.
-- Nicht vollständig zugeordnete Rechnungspositionen werden in der Monatskontrolle erkannt.
-- Mehrere Währungen werden bewusst **nicht** ohne belastbare Wechselkursquelle zu einer Gesamtsumme addiert.
-- Das Reporting ist rein lesend und verändert keine Bank-, Rechnungs-, Vertrags- oder Allokationsdaten.
+- Der bisherige Navigationspunkt `Einstellungen` ist produktiv.
+- Nicht sensitive Betriebsparameter werden benutzerspezifisch gespeichert.
+- Die Konfigurationsreihenfolge umfasst jetzt `appsettings.User.json`.
+- Backup-Inhalt und lokale Aufbewahrung sind konfigurierbar.
+- SQLite wird während des laufenden Betriebs über die Online Backup API konsistent gesichert.
+- Der Datenbank-Snapshot wird vor Veröffentlichung mit `PRAGMA integrity_check` geprüft.
+- Dokumentenarchiv, Konfiguration und optional strukturierte Logs werden in das ZIP aufgenommen.
+- Jede Nutzdatei wird im `manifest.json` mit Länge und SHA-256 beschrieben.
+- Backups können in der Anwendung vollständig gegen das Manifest verifiziert werden.
+- `.partial`-Dateien verhindern, dass abgebrochene Sicherungen als gültige Backups erscheinen.
+- Retention wird erst nach erfolgreicher Veröffentlichung angewendet.
+- Ein In-App-Restore ist aus Sicherheitsgründen bewusst noch nicht enthalten.
 
 ## Fachliche Berichtsbasis
 
@@ -97,8 +98,11 @@ Die unterschiedlichen Auswertungsbasen werden in der Oberfläche ausdrücklich g
 
 ## Nächste mögliche Ausbaustufen
 
-- Einstellungen mit eigener Benutzeroberfläche
 - Asset-Management aus Bestellpositions-Kandidaten
 - erweiterte Bank-/Rechnungsimporte
 - Audit- und Compliance-Ausbau
 - Reporting-Export und spätere externe Buchhaltungs-/DATEV-Schnittstellen
+
+
+## Milestone 12 – Assets
+Operatives Asset- und Betriebsmittelregister mit stabiler Herkunft aus Asset-Kandidaten der Beschaffung.

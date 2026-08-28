@@ -146,12 +146,12 @@ public sealed class MainForm : Form, IMainView
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 14,
+            RowCount = 15,
             Padding = new Padding(12),
         };
         panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
         panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 64F));
-        for (var index = 0; index < 12; index++)
+        for (var index = 0; index < 13; index++)
         {
             panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 46F));
         }
@@ -163,7 +163,7 @@ public sealed class MainForm : Form, IMainView
             AutoSize = false,
             Dock = DockStyle.Fill,
             Height = 64,
-            Text = _options.ApplicationName + Environment.NewLine + "Milestone 10",
+            Text = _options.ApplicationName + Environment.NewLine + "Milestone 12",
             TextAlign = ContentAlignment.MiddleLeft,
             Font = new Font(Font, FontStyle.Bold),
         };
@@ -180,6 +180,7 @@ public sealed class MainForm : Form, IMainView
         AddNavigationButton(panel, "Rechnungen", NavigationTarget.Invoices);
         AddNavigationButton(panel, "Dokumente", NavigationTarget.Documents);
         AddNavigationButton(panel, "Berichte", NavigationTarget.Reports);
+        AddNavigationButton(panel, "Assets", NavigationTarget.Assets);
         AddNavigationButton(panel, "Einstellungen", NavigationTarget.Settings);
 
         // The final percent row declared above absorbs unused vertical space

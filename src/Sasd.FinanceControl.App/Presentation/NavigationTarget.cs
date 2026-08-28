@@ -16,5 +16,6 @@ public enum NavigationTarget
     Invoices,
     Documents,
     Reports,
+    Assets,
     Settings,
 }

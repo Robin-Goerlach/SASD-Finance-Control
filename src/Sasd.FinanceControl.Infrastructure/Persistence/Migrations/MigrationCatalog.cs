@@ -846,5 +846,82 @@ public static class MigrationCatalog
                 SELECT RAISE(ABORT, 'Linked order lines cannot be removed until invoice links are voided');
             END;
             """),
+
+        new DatabaseMigration(
+            9,
+            "Milestone 12 asset management",
+            """
+            CREATE TABLE IF NOT EXISTS assets (
+                id TEXT NOT NULL PRIMARY KEY,
+                asset_number TEXT NOT NULL COLLATE NOCASE UNIQUE,
+                name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+                status TEXT NOT NULL CHECK (status IN ('planned','in_use','in_storage','maintenance','retired','disposed','lost')),
+                manufacturer TEXT NULL,
+                model TEXT NULL,
+                serial_number TEXT NULL,
+                inventory_tag TEXT NULL,
+                location TEXT NULL,
+                responsible_party TEXT NULL,
+                acquisition_date TEXT NULL,
+                acquisition_net_value_decimal TEXT NULL,
+                warranty_end_date TEXT NULL,
+                source_purchase_order_line_id TEXT NULL,
+                notes TEXT NULL CHECK (notes IS NULL OR length(notes) <= 6000),
+                created_at_utc TEXT NOT NULL,
+                updated_at_utc TEXT NOT NULL,
+                CONSTRAINT fk_assets_source_line FOREIGN KEY (source_purchase_order_line_id) REFERENCES purchase_order_items(id) ON DELETE RESTRICT,
+                CONSTRAINT ck_assets_warranty CHECK (warranty_end_date IS NULL OR acquisition_date IS NULL OR warranty_end_date >= acquisition_date)
+            );
+
+            CREATE UNIQUE INDEX IF NOT EXISTS ux_assets_inventory_tag
+                ON assets (inventory_tag COLLATE NOCASE) WHERE inventory_tag IS NOT NULL AND trim(inventory_tag) <> '';
+            CREATE INDEX IF NOT EXISTS ix_assets_status ON assets (status);
+            CREATE INDEX IF NOT EXISTS ix_assets_source_line ON assets (source_purchase_order_line_id);
+
+            CREATE TRIGGER IF NOT EXISTS trg_assets_no_delete
+            BEFORE DELETE ON assets
+            BEGIN SELECT RAISE(ABORT, 'Assets cannot be physically deleted'); END;
+
+            CREATE TRIGGER IF NOT EXISTS trg_assets_identity
+            BEFORE UPDATE ON assets
+            WHEN NEW.id <> OLD.id OR NEW.asset_number <> OLD.asset_number
+                 OR IFNULL(NEW.source_purchase_order_line_id,'') <> IFNULL(OLD.source_purchase_order_line_id,'')
+                 OR NEW.created_at_utc <> OLD.created_at_utc
+            BEGIN SELECT RAISE(ABORT, 'Asset identity and procurement provenance are immutable'); END;
+
+            CREATE TRIGGER IF NOT EXISTS trg_assets_source_requires_candidate_insert
+            BEFORE INSERT ON assets
+            WHEN NEW.source_purchase_order_line_id IS NOT NULL
+                 AND NOT EXISTS (SELECT 1 FROM purchase_order_items poi WHERE poi.id=NEW.source_purchase_order_line_id AND poi.asset_candidate=1)
+            BEGIN SELECT RAISE(ABORT, 'Asset source must reference an asset-candidate purchase-order line'); END;
+
+            CREATE TRIGGER IF NOT EXISTS trg_purchase_order_items_protect_asset_source_update
+            BEFORE UPDATE ON purchase_order_items
+            WHEN EXISTS (SELECT 1 FROM assets a WHERE a.source_purchase_order_line_id=OLD.id)
+                 AND (
+                    NEW.purchase_order_id <> OLD.purchase_order_id OR NEW.item_name <> OLD.item_name
+                    OR IFNULL(NEW.description,'') <> IFNULL(OLD.description,'')
+                    OR NEW.quantity_decimal <> OLD.quantity_decimal OR IFNULL(NEW.unit,'') <> IFNULL(OLD.unit,'')
+                    OR NEW.unit_price_net_decimal <> OLD.unit_price_net_decimal
+                    OR NEW.tax_rate_percent_decimal <> OLD.tax_rate_percent_decimal
+                    OR IFNULL(NEW.category_id,'') <> IFNULL(OLD.category_id,'')
+                    OR NEW.asset_candidate <> OLD.asset_candidate OR NEW.inventory_candidate <> OLD.inventory_candidate
+                    OR NEW.net_amount_decimal <> OLD.net_amount_decimal OR NEW.tax_amount_decimal <> OLD.tax_amount_decimal
+                    OR NEW.gross_amount_decimal <> OLD.gross_amount_decimal)
+            BEGIN SELECT RAISE(ABORT, 'Purchase-order line is immutable as an asset provenance source'); END;
+
+            CREATE TRIGGER IF NOT EXISTS trg_purchase_order_items_protect_asset_source_delete
+            BEFORE DELETE ON purchase_order_items
+            WHEN EXISTS (SELECT 1 FROM assets a WHERE a.source_purchase_order_line_id=OLD.id)
+            BEGIN SELECT RAISE(ABORT, 'Purchase-order line is referenced by an asset and cannot be deleted'); END;
+
+            CREATE TRIGGER IF NOT EXISTS trg_purchase_orders_protect_asset_source_header
+            BEFORE UPDATE ON purchase_orders
+            WHEN EXISTS (
+                SELECT 1 FROM purchase_order_items poi JOIN assets a ON a.source_purchase_order_line_id=poi.id
+                WHERE poi.purchase_order_id=OLD.id)
+                AND (NEW.supplier_id <> OLD.supplier_id OR NEW.currency_code <> OLD.currency_code OR NEW.order_date <> OLD.order_date)
+            BEGIN SELECT RAISE(ABORT, 'Purchase-order provenance fields are immutable while assets reference the order'); END;
+            """),
     ];
 }

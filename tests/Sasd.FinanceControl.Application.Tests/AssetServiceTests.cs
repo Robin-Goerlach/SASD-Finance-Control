@@ -1,0 +1,10 @@
+using Sasd.FinanceControl.Application.Assets;
+using Sasd.FinanceControl.Domain.Entities;
+using Xunit;
+namespace Sasd.FinanceControl.Application.Tests;
+public sealed class AssetServiceTests
+{
+    [Fact] public async Task Create_WithCandidateSource_PreservesSource(){var repo=new FakeRepository();var source=Guid.NewGuid();repo.Source=new AssetSourceDetails(source,Guid.NewGuid(),"PO-1","Laptop","SUP-1","Supplier",new DateOnly(2026,8,1),1000m,"EUR");var service=new AssetService(repo);var result=await service.CreateAsync(new CreateAssetRequest("Laptop",AssetStatus.InUse,null,null,null,null,null,null,null,null,null,source,null));Assert.Equal(source,result.SourcePurchaseOrderLineId);Assert.Equal("AST-000001",result.AssetNumber);}
+    [Fact] public async Task Create_WithUnknownSource_IsRejected(){var service=new AssetService(new FakeRepository());await Assert.ThrowsAsync<Sasd.FinanceControl.Application.Common.MasterDataNotFoundException>(()=>service.CreateAsync(new CreateAssetRequest("Laptop",AssetStatus.InUse,null,null,null,null,null,null,null,null,null,Guid.NewGuid(),null)));}
+    private sealed class FakeRepository:IAssetRepository{public Asset? Asset;public AssetSourceDetails? Source;public Task<string> ReserveNextAssetNumberAsync(CancellationToken c=default)=>Task.FromResult("AST-000001");public Task AddAsync(Asset a,CancellationToken c=default){Asset=a;return Task.CompletedTask;}public Task UpdateAsync(Asset a,CancellationToken c=default){Asset=a;return Task.CompletedTask;}public Task<Asset?> GetByIdAsync(Guid id,CancellationToken c=default)=>Task.FromResult(Asset?.Id==id?Asset:null);public Task<IReadOnlyList<Asset>> SearchAsync(AssetSearchCriteria x,CancellationToken c=default)=>Task.FromResult<IReadOnlyList<Asset>>(Asset is null?[]:[Asset]);public Task<AssetSourceDetails?> GetSourceDetailsAsync(Guid id,CancellationToken c=default)=>Task.FromResult(Source?.PurchaseOrderLineId==id?Source:null);public Task<IReadOnlyList<AssetSourceCandidate>> SearchSourceCandidatesAsync(string? s,CancellationToken c=default)=>Task.FromResult<IReadOnlyList<AssetSourceCandidate>>([]);}
+}

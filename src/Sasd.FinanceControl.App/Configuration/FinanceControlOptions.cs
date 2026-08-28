@@ -41,4 +41,14 @@ public sealed class FinanceControlOptions
     /// Gets or sets the minimum log level written to the JSONL log files.
     /// </summary>
     public LogLevel MinimumLogLevel { get; set; } = LogLevel.Information;
+
+    /// <summary>
+    /// Gets or sets whether structured application logs are included in operational backups.
+    /// </summary>
+    public bool IncludeLogsInBackup { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets how many completed operational backup ZIP files are retained locally.
+    /// </summary>
+    public int BackupRetentionCount { get; set; } = 20;
 }

@@ -109,10 +109,29 @@
 - Währungen strikt getrennt ausweisen, solange keine belastbare Wechselkursquelle vorhanden ist
 - Monatskontrolle als operatives Review bereitstellen, ohne einen buchhalterischen Periodenabschluss vorzutäuschen
 
+## Phase 11 – Einstellungen und Backup
+
+**Stand: in Milestone 11 implementiert.**
+
+- per-user Betriebseinstellungen über eine echte WinForms-Seite pflegen
+- sichere Konfigurationspräzedenz bis zu `appsettings.User.json`
+- konsistenten SQLite-Snapshot über die Online Backup API erzeugen
+- Dokumentenarchiv und Konfiguration in ZIP-Sicherungen aufnehmen
+- Logs optional sichern
+- alle Nutzdateien per SHA-256-Manifest verifizieren
+- Backup-Retention erst nach erfolgreicher Veröffentlichung anwenden
+- Restore bewusst auf einen späteren Offline-/Restart-Workflow verschieben
+
 ## Spätere Ausbaustufen
 
-- Einstellungen mit eigener Benutzeroberfläche
 - Asset-Management
 - erweiterte Bank-/Rechnungsimporte
 - Audit- und Compliance-Ausbau
 - ERP-nahe Erweiterungen
+
+
+## Milestone 12 – Asset Management
+- operatives Assetregister
+- Herkunft aus Asset-Kandidaten der Bestellungen
+- Inventarkennzeichen, Seriennummer, Standort, Verantwortlichkeit und Lebenszyklusstatus
+- keine steuerliche Anlagenbuchhaltung

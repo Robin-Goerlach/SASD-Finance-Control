@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Sasd.FinanceControl.Application.Assets;
 using Sasd.FinanceControl.Application.BankAccounts;
 using Sasd.FinanceControl.Application.Banking;
 using Sasd.FinanceControl.Application.Categories;
@@ -8,6 +9,7 @@ using Sasd.FinanceControl.Application.Contracts;
 using Sasd.FinanceControl.Application.Invoices;
 using Sasd.FinanceControl.Application.Payments;
 using Sasd.FinanceControl.Application.Orders;
+using Sasd.FinanceControl.Application.Operations;
 using Sasd.FinanceControl.Application.Reconciliation;
 using Sasd.FinanceControl.Application.Reports;
 using Sasd.FinanceControl.Infrastructure.Documents;
@@ -20,6 +22,7 @@ using Sasd.FinanceControl.App.Presentation;
 using Sasd.FinanceControl.App.Services;
 using Sasd.FinanceControl.App.Views;
 using Sasd.FinanceControl.Infrastructure.Logging;
+using Sasd.FinanceControl.Infrastructure.Operations;
 using Sasd.FinanceControl.Infrastructure.Persistence;
 using Sasd.FinanceControl.Infrastructure.Persistence.Repositories;
 using Sasd.FinanceControl.Infrastructure.Time;
@@ -36,7 +39,7 @@ internal static class Program
 
     /// <summary>
     /// Starts the desktop host, validates startup prerequisites, migrates the
-    /// local database and composes all services implemented through Milestone 10.
+    /// local database and composes all services implemented through Milestone 12.
     /// </summary>
     /// <returns>Zero for a normal shutdown; non-zero for startup failure.</returns>
     [STAThread]
@@ -135,6 +138,14 @@ internal static class Program
     {
         services.AddSingleton(options);
         services.AddSingleton(paths);
+        services.AddSingleton(new OperationalBackupPaths(
+            paths.DataRoot,
+            paths.DatabaseFilePath,
+            paths.DocumentDirectory,
+            paths.LogDirectory,
+            paths.BackupDirectory,
+            Path.Combine(AppContext.BaseDirectory, "appsettings.json"),
+            ConfigurationLoader.UserSettingsFilePath));
 
         services.AddLogging(builder =>
         {
@@ -147,6 +158,7 @@ internal static class Program
         // composition root. Application/Domain code remains independent from
         // the desktop host and from concrete infrastructure.
         services.AddSingleton<IApplicationClock, SystemApplicationClock>();
+        services.AddSingleton<IAssetRepository, SqliteAssetRepository>();
         services.AddSingleton(new SqliteConnectionFactory(paths.DatabaseFilePath));
         services.AddSingleton<IDatabaseInitializer, SqliteDatabaseInitializer>();
         services.AddSingleton<ISupplierRepository, SqliteSupplierRepository>();
@@ -161,11 +173,13 @@ internal static class Program
         services.AddSingleton<ICostCenterRepository, SqliteCostCenterRepository>();
         services.AddSingleton<IReconciliationRepository, SqliteReconciliationRepository>();
         services.AddSingleton<IReportingRepository, SqliteReportingRepository>();
+        services.AddSingleton<IOperationalBackupService, ZipOperationalBackupService>();
         services.AddSingleton<IBankStatementFileImporter, CsvBankStatementFileImporter>();
         services.AddSingleton<IManualBankStatementSourceWriter, ManualBankStatementCsvWriter>();
         services.AddSingleton<IDocumentRepository, SqliteDocumentRepository>();
         services.AddSingleton<IDocumentStorage>(_ => new FileSystemDocumentStorage(paths.DocumentDirectory));
 
+        services.AddSingleton<AssetService>();
         services.AddSingleton<SupplierService>();
         services.AddSingleton<CategoryService>();
         services.AddSingleton<BankAccountService>();
@@ -177,6 +191,7 @@ internal static class Program
         services.AddSingleton<ReconciliationService>();
         services.AddSingleton<ReportingService>();
         services.AddSingleton<DocumentArchiveService>();
+        services.AddSingleton<UserSettingsService>();
 
         services.AddSingleton<IUserNotificationService, WinFormsUserNotificationService>();
         services.AddSingleton<GlobalExceptionHandler>();

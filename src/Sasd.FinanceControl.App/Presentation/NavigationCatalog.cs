@@ -5,7 +5,7 @@ namespace Sasd.FinanceControl.App.Presentation;
 /// </summary>
 /// <remarks>
 /// This is presentation metadata, not business logic. Deferred modules stay
-/// visible as roadmap placeholders while Milestone 10 adds read-only reports and monthly control.
+/// visible as roadmap placeholders while Milestone 12 adds the operational asset register.
 /// </remarks>
 public static class NavigationCatalog
 {
@@ -16,7 +16,7 @@ public static class NavigationCatalog
                 NavigationTarget.Dashboard,
                 "Dashboard",
                 "Technischer Startpunkt und Überblick über den aktuellen Entwicklungsstand.",
-                "Milestone 10",
+                "Milestone 12",
                 IsImplemented: true),
             [NavigationTarget.Suppliers] = new(
                 NavigationTarget.Suppliers,
@@ -78,12 +78,18 @@ public static class NavigationCatalog
                 "Monatskontrolle, offene Rechnungen, ungeklärte Zahlungen, Vertragsfristen sowie Kostenanalysen nach belastbaren Datenquellen.",
                 "Phase 10 – Berichte & Monatskontrolle",
                 IsImplemented: true),
+            [NavigationTarget.Assets] = new(
+                NavigationTarget.Assets,
+                "Assets",
+                "Operatives Betriebsmittelregister mit stabiler Bestellherkunft, Inventarkennzeichen, Standort und Lebenszyklusstatus.",
+                "Phase 12 – Asset Management",
+                IsImplemented: true),
             [NavigationTarget.Settings] = new(
                 NavigationTarget.Settings,
                 "Einstellungen",
-                "Anwendungs- und spätere fachliche Konfiguration.",
-                "spätere Ausbaustufe",
-                IsImplemented: false),
+                "Sichere benutzerspezifische Betriebseinstellungen sowie Erstellen und Prüfen lokaler Sicherungen.",
+                "Phase 11 – Einstellungen & Backup",
+                IsImplemented: true),
         };
 
     /// <summary>Gets the descriptor for a navigation target.</summary>

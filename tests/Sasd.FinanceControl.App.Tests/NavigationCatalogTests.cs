@@ -6,13 +6,13 @@ namespace Sasd.FinanceControl.App.Tests;
 public sealed class NavigationCatalogTests
 {
     [Fact]
-    public void Get_Dashboard_ReturnsImplementedMilestoneTenPage()
+    public void Get_Dashboard_ReturnsImplementedMilestoneTwelvePage()
     {
         var page = NavigationCatalog.Get(NavigationTarget.Dashboard);
 
         Assert.Equal("Dashboard", page.Title);
         Assert.True(page.IsImplemented);
-        Assert.Equal("Milestone 10", page.RoadmapPhase);
+        Assert.Equal("Milestone 12", page.RoadmapPhase);
     }
 
     [Theory]
@@ -26,7 +26,9 @@ public sealed class NavigationCatalogTests
     [InlineData(NavigationTarget.Invoices)]
     [InlineData(NavigationTarget.Orders)]
     [InlineData(NavigationTarget.Reports)]
-    public void Get_ImplementedPagesThroughMilestoneTen_AreEnabled(NavigationTarget target)
+    [InlineData(NavigationTarget.Assets)]
+    [InlineData(NavigationTarget.Settings)]
+    public void Get_ImplementedPagesThroughMilestoneTwelve_AreEnabled(NavigationTarget target)
     {
         Assert.True(NavigationCatalog.Get(target).IsImplemented);
     }
@@ -81,6 +83,28 @@ public sealed class NavigationCatalogTests
         Assert.Equal("Berichte", page.Title);
         Assert.Contains("Phase 10", page.RoadmapPhase);
         Assert.Contains("Monatskontrolle", page.Description, StringComparison.OrdinalIgnoreCase);
+    }
+
+
+    [Fact]
+    public void Get_Settings_IsImplementedInPhaseEleven()
+    {
+        var page = NavigationCatalog.Get(NavigationTarget.Settings);
+
+        Assert.True(page.IsImplemented);
+        Assert.Equal("Einstellungen", page.Title);
+        Assert.Contains("Phase 11", page.RoadmapPhase);
+        Assert.Contains("Sicherung", page.Description, StringComparison.OrdinalIgnoreCase);
+    }
+
+
+    [Fact]
+    public void Get_Assets_IsImplementedInPhaseTwelve()
+    {
+        var page = NavigationCatalog.Get(NavigationTarget.Assets);
+        Assert.True(page.IsImplemented);
+        Assert.Equal("Assets", page.Title);
+        Assert.Contains("Phase 12", page.RoadmapPhase);
     }
 
     [Fact]

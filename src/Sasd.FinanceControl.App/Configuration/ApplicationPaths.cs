@@ -34,7 +34,7 @@ public sealed class ApplicationPaths
     /// <summary>Gets the managed immutable document archive directory.</summary>
     public string DocumentDirectory { get; }
 
-    /// <summary>Gets the future backup directory.</summary>
+    /// <summary>Gets the directory for verified operational backup ZIP files.</summary>
     public string BackupDirectory { get; }
 
     /// <summary>
@@ -62,9 +62,9 @@ public sealed class ApplicationPaths
     /// Creates the directories needed for a predictable application startup.
     /// </summary>
     /// <remarks>
-    /// SQLite remains below <see cref="DatabaseDirectory"/>. Milestone 3 now uses
-    /// <see cref="DocumentDirectory"/> for immutable content-addressed files; the
-    /// backup directory stays reserved for the later backup module.
+    /// SQLite remains below <see cref="DatabaseDirectory"/>. Milestone 3 and later use
+    /// <see cref="DocumentDirectory"/> for immutable content-addressed files; Milestone 11
+    /// uses <see cref="BackupDirectory"/> for verified operational backup ZIP files.
     /// </remarks>
     public void EnsureDirectoriesExist()
     {

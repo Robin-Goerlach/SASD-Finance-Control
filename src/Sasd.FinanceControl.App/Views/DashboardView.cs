@@ -3,9 +3,8 @@ using Sasd.FinanceControl.App.Presentation;
 namespace Sasd.FinanceControl.App.Views;
 
 /// <summary>
-/// Displays the Milestone 10 dashboard and the current financial-control
-/// architecture without inventing figures before the dedicated report is
-/// opened.
+/// Displays the Milestone 12 dashboard and summarizes the current operational
+/// safeguards without duplicating the detailed report or settings views.
 /// </summary>
 public sealed class DashboardView : UserControl
 {
@@ -25,39 +24,37 @@ public sealed class DashboardView : UserControl
         };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
 
-        layout.Controls.Add(CreateHeading("Milestone 10 – Berichte & Monatskontrolle"));
+        layout.Controls.Add(CreateHeading("Milestone 12 – Einstellungen & Backup"));
         layout.Controls.Add(CreateParagraph(
-            "Finance Control kann die in den vorherigen Milestones erfassten Daten jetzt zu einer monatlichen Kontrollsicht zusammenführen. " +
-            "Berichte bleiben reine Read Models: Sie verändern weder Bankbewegungen noch Rechnungen, Verträge oder Allokationen."));
+            "Finance Control ergänzt den fachlichen MVP um sichere lokale Betriebsfunktionen. " +
+            "Einstellungen werden benutzerspezifisch gespeichert und der vollständige lokale Datenbestand kann konsistent gesichert und kryptographisch geprüft werden."));
 
         layout.Controls.Add(CreateGroup(
-            "Monatskontrolle",
-            "Für einen ausgewählten Kalendermonat werden Bankbewegungen, ungeklärte Zahlungen, offene und überfällige Rechnungen, " +
-            "noch nicht allokierte Rechnungskosten sowie Vertragsfristen gemeinsam geprüft."));
+            "Verifizierte Backups",
+            "Die SQLite-Datenbank wird nicht als laufende Datei kopiert, sondern über die SQLite Online Backup API als konsistenter Snapshot erzeugt. " +
+            "Dokumente, Konfiguration und optional Logs werden gemeinsam in ein ZIP geschrieben."));
 
         layout.Controls.Add(CreateGroup(
-            "Fixkosten und Fristen",
-            "Wiederkehrende aktive Vertragszahlungen werden auf einen monatlichen und jährlichen Vergleichswert normalisiert. " +
-            "Kündigungsfristen stammen ausschließlich aus den gepflegten Vertragsdaten."));
+            "Integritätsprüfung",
+            "Der Datenbank-Snapshot muss PRAGMA integrity_check bestehen. Zusätzlich erhält jede Nutzdatei im Backup-Manifest Länge und SHA-256. " +
+            "Die Einstellungsseite kann ein Backup anschließend vollständig gegen dieses Manifest zurücklesen."));
 
         layout.Controls.Add(CreateGroup(
-            "Kostenanalysen mit klarer Datenbasis",
-            "Lieferanten- und Kategorieauswertungen verwenden tatsächliche Bankabflüsse. Projekt- und Kostenstellenanalysen verwenden " +
-            "zugeordnete Netto-Rechnungspositionen. Diese unterschiedlichen Basen werden in der Oberfläche ausdrücklich gekennzeichnet."));
+            "Betriebseinstellungen",
+            "Umgebungsname, Single-Instance-Verhalten, Log-Level sowie Backup-Inhalt und Aufbewahrung können ohne Secrets in einer per-user Konfiguration gespeichert werden. " +
+            "Startup-bezogene Änderungen gelten bewusst erst nach einem Neustart."));
 
         layout.Controls.Add(CreateGroup(
-            "Währungsdisziplin",
-            "EUR, USD und andere Währungen werden separat ausgewiesen. Ohne belastbare Wechselkursquelle erzeugt Finance Control keine " +
-            "scheinpräzise Gesamtsumme über mehrere Währungen."));
+            "Finanzielle Kontrolle",
+            "Milestone 10 bleibt vollständig erhalten: Monatskontrolle, offene Rechnungen, ungeklärte Zahlungen, Vertragsfristen sowie Kostenanalysen stehen weiterhin im Bereich Berichte zur Verfügung."));
 
         layout.Controls.Add(CreateGroup(
             "Fachlicher Leitgrundsatz",
-            "Der Kontoauszug bleibt der Single Point of Truth für tatsächlich geflossene Zahlungen. Berichte verdichten und erklären Daten, " +
-            "schreiben aber keine Finanzquelle um."));
+            "Der Kontoauszug bleibt der Single Point of Truth für tatsächlich geflossene Zahlungen. Backup und Einstellungen verändern keine importierten Bankquellen und erzeugen keine parallele Finanzwahrheit."));
 
         layout.Controls.Add(CreateGroup(
             "Nächste Ausbaustufen",
-            "Nach dem Kern-MVP können Einstellungen, Asset-Management, erweiterte Importe sowie Audit-/Compliance-Funktionen schrittweise ergänzt werden."));
+            "Als nächste fachliche Erweiterung bietet sich Asset-Management aus den bereits markierten Bestellpositions-Kandidaten an; danach können Audit/Compliance, erweiterte Importe und Export-Schnittstellen folgen."));
 
         if (status is not null)
         {
