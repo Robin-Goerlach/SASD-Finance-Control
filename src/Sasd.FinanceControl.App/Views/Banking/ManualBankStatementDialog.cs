@@ -17,6 +17,7 @@ public sealed class ManualBankStatementDialog : Form
     private readonly TextBox _openingBalance = new() { Width = 110 };
     private readonly TextBox _closingBalance = new() { Width = 110 };
     private readonly DataGridView _grid = new();
+    private readonly Label _totalsLabel = new() { AutoSize = true, Padding = new Padding(8, 7, 8, 0) };
 
     /// <summary>Initializes the manual statement editor.</summary>
     public ManualBankStatementDialog(
@@ -43,12 +44,13 @@ public sealed class ManualBankStatementDialog : Form
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 4,
+            RowCount = 5,
             Padding = new Padding(12),
         };
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
         root.Controls.Add(new Label
@@ -78,6 +80,7 @@ public sealed class ManualBankStatementDialog : Form
 
         ConfigureGrid();
         root.Controls.Add(_grid, 0, 2);
+        root.Controls.Add(_totalsLabel, 0, 3);
 
         var footer = new TableLayoutPanel
         {
@@ -107,10 +110,14 @@ public sealed class ManualBankStatementDialog : Form
         finishButton.Click += (_, _) => Complete();
         dialogButtons.Controls.AddRange([cancelButton, finishButton]);
         footer.Controls.Add(dialogButtons, 1, 0);
-        root.Controls.Add(footer, 0, 3);
+        root.Controls.Add(footer, 0, 4);
 
         CancelButton = cancelButton;
         Controls.Add(root);
+        _openingBalance.TextChanged += (_, _) => UpdateTotals();
+        _closingBalance.TextChanged += (_, _) => UpdateTotals();
+        _periodFrom.ValueChanged += (_, _) => UpdateTotals();
+        _periodTo.ValueChanged += (_, _) => UpdateTotals();
         AddDefaultRow();
     }
 
@@ -124,6 +131,15 @@ public sealed class ManualBankStatementDialog : Form
         _grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
         _grid.MultiSelect = false;
         _grid.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.None;
+        _grid.EditMode = DataGridViewEditMode.EditOnEnter;
+        _grid.CellValueChanged += (_, _) => UpdateTotals();
+        _grid.CurrentCellDirtyStateChanged += (_, _) =>
+        {
+            if (_grid.IsCurrentCellDirty)
+            {
+                _grid.CommitEdit(DataGridViewDataErrorContexts.Commit);
+            }
+        };
 
         _grid.Columns.Add(TextColumn("Buchungstag*", 95));
         _grid.Columns.Add(TextColumn("Wertstellung", 95));
@@ -156,16 +172,37 @@ public sealed class ManualBankStatementDialog : Form
     {
         var index = _grid.Rows.Add();
         var row = _grid.Rows[index];
-        row.Cells[0].Value = DateTime.Today.ToString("dd.MM.yyyy", CultureInfo.CurrentCulture);
+        var defaultDate = DateTime.Today < _periodFrom.Value.Date
+            ? _periodFrom.Value.Date
+            : DateTime.Today > _periodTo.Value.Date ? _periodTo.Value.Date : DateTime.Today;
+        row.Cells[0].Value = defaultDate.ToString("dd.MM.yyyy", CultureInfo.CurrentCulture);
         row.Cells[3].Value = "Soll";
         _grid.CurrentCell = row.Cells[0];
+        _grid.BeginEdit(selectAll: true);
+        UpdateTotals();
     }
 
     private void RemoveSelectedRow()
     {
         if (_grid.SelectedRows.Count == 1 && !_grid.SelectedRows[0].IsNewRow)
         {
-            _grid.Rows.Remove(_grid.SelectedRows[0]);
+            var row = _grid.SelectedRows[0];
+            var hasMeaningfulData = row.Cells.Cast<DataGridViewCell>()
+                .Where((_, index) => index is not 0 and not 3 and not 10)
+                .Any(cell => !string.IsNullOrWhiteSpace(Convert.ToString(cell.Value, CultureInfo.CurrentCulture)))
+                || row.Cells[10].Value is true;
+            if (hasMeaningfulData && MessageBox.Show(
+                    this,
+                    $"Buchung in Zeile {row.Index + 1} wirklich entfernen?",
+                    "Manueller Kontoauszug",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question) != DialogResult.Yes)
+            {
+                return;
+            }
+
+            _grid.Rows.Remove(row);
+            UpdateTotals();
         }
     }
 
@@ -173,6 +210,11 @@ public sealed class ManualBankStatementDialog : Form
     {
         try
         {
+            if (!_grid.EndEdit())
+            {
+                throw new ArgumentException("Die aktuelle Zelle enthält einen ungültigen Wert.");
+            }
+
             var periodFrom = DateOnly.FromDateTime(_periodFrom.Value.Date);
             var periodTo = DateOnly.FromDateTime(_periodTo.Value.Date);
             if (periodFrom > periodTo)
@@ -204,17 +246,40 @@ public sealed class ManualBankStatementDialog : Form
         catch (ArgumentException exception)
         {
             MessageBox.Show(this, exception.Message, "Manueller Kontoauszug", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            if (exception is RowValidationException rowException
+                && rowException.RowIndex >= 0
+                && rowException.RowIndex < _grid.Rows.Count)
+            {
+                _grid.CurrentCell = _grid.Rows[rowException.RowIndex].Cells[rowException.ColumnIndex];
+                _grid.BeginEdit(selectAll: true);
+            }
         }
     }
 
     private static ManualBankTransactionRequest ReadTransaction(DataGridViewRow row)
     {
-        var bookingDate = ParseRequiredDate(Cell(row, 0), "Buchungstag");
-        var valueDate = ParseOptionalDate(Cell(row, 1), "Wertstellung");
+        DateOnly bookingDate;
+        DateOnly? valueDate;
+        try
+        {
+            bookingDate = ParseRequiredDate(Cell(row, 0), "Buchungstag");
+        }
+        catch (ArgumentException exception)
+        {
+            throw new RowValidationException(row.Index, 0, $"Zeile {row.Index + 1}: {exception.Message}");
+        }
+        try
+        {
+            valueDate = ParseOptionalDate(Cell(row, 1), "Wertstellung");
+        }
+        catch (ArgumentException exception)
+        {
+            throw new RowValidationException(row.Index, 1, $"Zeile {row.Index + 1}: {exception.Message}");
+        }
         var amountText = Cell(row, 2);
         if (!TryParseDecimal(amountText, out var amount) || amount == 0m)
         {
-            throw new ArgumentException($"Zeile {row.Index + 1}: Der Betrag ist ungültig oder 0,00.");
+            throw new RowValidationException(row.Index, 2, $"Zeile {row.Index + 1}: Der Betrag ist ungültig oder 0,00.");
         }
 
         var directionText = Cell(row, 3);
@@ -222,17 +287,17 @@ public sealed class ManualBankStatementDialog : Form
         {
             "Soll" => "debit",
             "Haben" => "credit",
-            _ => throw new ArgumentException($"Zeile {row.Index + 1}: Bitte Soll oder Haben auswählen."),
+            _ => throw new RowValidationException(row.Index, 3, $"Zeile {row.Index + 1}: Bitte Soll oder Haben auswählen."),
         };
         var description = Cell(row, 5).Trim();
         if (description.Length == 0)
         {
-            throw new ArgumentException($"Zeile {row.Index + 1}: Ein Verwendungs-/Originaltext ist erforderlich.");
+            throw new RowValidationException(row.Index, 5, $"Zeile {row.Index + 1}: Ein Verwendungs-/Originaltext ist erforderlich.");
         }
 
-        // The application service normalizes the sign once more. Doing it here
-        // makes the request self-explanatory when inspected in a debugger.
-        amount = direction == "debit" ? -Math.Abs(amount) : Math.Abs(amount);
+        // Direction and magnitude stay separate in transient UI state. The
+        // Application boundary is the single place that assigns the sign.
+        amount = Math.Abs(amount);
         return new ManualBankTransactionRequest(
             bookingDate,
             valueDate,
@@ -298,5 +363,54 @@ public sealed class ManualBankStatementDialog : Form
             Margin = new Padding(8, 7, 3, 0),
         });
         panel.Controls.Add(control);
+    }
+
+    private void UpdateTotals()
+    {
+        decimal debit = 0m;
+        decimal credit = 0m;
+        foreach (DataGridViewRow row in _grid.Rows)
+        {
+            if (!TryParseDecimal(Cell(row, 2), out var magnitude) || magnitude == 0m)
+            {
+                continue;
+            }
+
+            if (Cell(row, 3) == "Soll")
+            {
+                debit += Math.Abs(magnitude);
+            }
+            else if (Cell(row, 3) == "Haben")
+            {
+                credit += Math.Abs(magnitude);
+            }
+        }
+
+        var movement = credit - debit;
+        var text = $"Soll: {debit:N2} {_currencyCode}   Haben: {credit:N2} {_currencyCode}   Veränderung: {movement:N2} {_currencyCode}";
+        _totalsLabel.ForeColor = SystemColors.ControlText;
+        if (ParseOptionalDecimalForTotals(_openingBalance.Text) is decimal opening)
+        {
+            var expected = decimal.Round(opening + movement, 2, MidpointRounding.AwayFromZero);
+            text += $"   Erwarteter Endsaldo: {expected:N2} {_currencyCode}";
+            if (ParseOptionalDecimalForTotals(_closingBalance.Text) is decimal closing)
+            {
+                var matches = expected == decimal.Round(closing, 2, MidpointRounding.AwayFromZero);
+                text += matches ? "   ✓ Salden stimmen überein" : "   ⚠ Endsaldo stimmt nicht überein";
+                _totalsLabel.ForeColor = matches ? Color.DarkGreen : Color.DarkRed;
+            }
+        }
+
+        _totalsLabel.Text = text;
+    }
+
+    private static decimal? ParseOptionalDecimalForTotals(string value)
+        => TryParseDecimal(value, out var amount) ? amount : null;
+
+    private sealed class RowValidationException(int rowIndex, int columnIndex, string message)
+        : ArgumentException(message)
+    {
+        public int RowIndex { get; } = rowIndex;
+        public int ColumnIndex { get; } = columnIndex;
     }
 }

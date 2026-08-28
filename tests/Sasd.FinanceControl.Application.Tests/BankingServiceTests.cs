@@ -84,6 +84,90 @@ public sealed class BankingServiceTests
         Assert.False(writer.WasCalled);
     }
 
+    public static TheoryData<ManualBankStatementRequest, string> InvalidManualStatements
+    {
+        get
+        {
+            var accountId = Guid.NewGuid();
+            var valid = CreateValidManualRequest(accountId);
+            return new TheoryData<ManualBankStatementRequest, string>
+            {
+                { valid with { PeriodFrom = new DateOnly(2026, 9, 1), PeriodTo = new DateOnly(2026, 8, 31) }, "Beginn" },
+                { valid with { Transactions = [valid.Transactions[0] with { BookingDate = new DateOnly(2026, 9, 1) }] }, "außerhalb" },
+                { valid with { Transactions = [valid.Transactions[0] with { Amount = 0m }] }, "0,00" },
+                { valid with { Transactions = [valid.Transactions[0] with { RawDescription = "  " }] }, "Originaltext" },
+                { valid with { Transactions = [] }, "mindestens eine" },
+            };
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(InvalidManualStatements))]
+    public async Task CreateManualStatementAsync_InvalidRequest_RejectsBeforeWritingEvidence(
+        ManualBankStatementRequest request,
+        string expectedMessage)
+    {
+        var account = BankAccount.Create(
+            "Geschäftskonto", "Example Bank", "SASD GmbH",
+            "DE89370400440532013000", null, "EUR");
+        request = request with { BankAccountId = account.Id };
+        var writer = new RejectIfCalledManualWriter();
+        var service = CreateValidationService(account, writer);
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(
+            () => service.CreateManualStatementAsync(request));
+
+        Assert.Contains(expectedMessage, exception.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.False(writer.WasCalled);
+    }
+
+    [Fact]
+    public async Task CreateManualStatementAsync_MatchingBalances_NormalizesDebitAndCreditExactlyOnce()
+    {
+        var account = BankAccount.Create(
+            "Geschäftskonto", "Example Bank", "SASD GmbH",
+            "DE89370400440532013000", null, "EUR");
+        var writer = new CapturingThrowingManualWriter();
+        var service = CreateValidationService(account, writer);
+        var request = CreateValidManualRequest(account.Id);
+
+        await Assert.ThrowsAsync<TestBoundaryReachedException>(
+            () => service.CreateManualStatementAsync(request));
+
+        Assert.NotNull(writer.Request);
+        Assert.Equal([-25m, 10m], writer.Request!.Transactions.Select(item => item.Amount));
+        Assert.Equal(["debit", "credit"], writer.Request.Transactions.Select(item => item.Direction));
+    }
+
+    private static ManualBankStatementRequest CreateValidManualRequest(Guid accountId)
+        => new(
+            accountId,
+            "08/2026",
+            new DateOnly(2026, 8, 1),
+            new DateOnly(2026, 8, 31),
+            OpeningBalance: 100m,
+            ClosingBalance: 85m,
+            Transactions:
+            [
+                new ManualBankTransactionRequest(
+                    new DateOnly(2026, 8, 15), null, 25m, "debit", "Synthetic debit",
+                    null, null, null, null, null, false),
+                new ManualBankTransactionRequest(
+                    new DateOnly(2026, 8, 16), null, -10m, "credit", "Synthetic credit",
+                    null, null, null, null, null, false),
+            ]);
+
+    private static BankingService CreateValidationService(
+        BankAccount account,
+        IManualBankStatementSourceWriter writer)
+        => new(
+            new CapturingBankingRepository(),
+            new FakeBankAccountRepository(account),
+            fileImporter: null!,
+            manualSourceWriter: writer,
+            documentArchive: null!,
+            clock: new FakeClock(new DateTimeOffset(2026, 8, 26, 6, 0, 0, TimeSpan.Zero)));
+
     private sealed class FakeImporter : IBankStatementFileImporter
     {
         private readonly ParsedBankStatementFile _result;
@@ -147,6 +231,25 @@ public sealed class BankingServiceTests
         public Task DeleteAsync(string filePath, CancellationToken cancellationToken = default)
             => Task.CompletedTask;
     }
+
+    private sealed class CapturingThrowingManualWriter : IManualBankStatementSourceWriter
+    {
+        public ManualBankStatementRequest? Request { get; private set; }
+
+        public Task<string> WriteAsync(
+            ManualBankStatementRequest request,
+            string currencyCode,
+            CancellationToken cancellationToken = default)
+        {
+            Request = request;
+            throw new TestBoundaryReachedException();
+        }
+
+        public Task DeleteAsync(string filePath, CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
+    }
+
+    private sealed class TestBoundaryReachedException : Exception;
 
     private sealed class FakeClock : IApplicationClock
     {

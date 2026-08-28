@@ -34,25 +34,27 @@ public sealed class ManualBankStatementCsvWriter : IManualBankStatementSourceWri
             : SanitizeFileNamePart(request.StatementNumber);
         var filePath = Path.Combine(root, $"Manueller-Kontoauszug-{label}.csv");
 
-        var builder = new StringBuilder();
-        builder.AppendLine("SASD Finance Control;Manuell erfasster Kontoauszug");
-        if (!string.IsNullOrWhiteSpace(request.StatementNumber))
+        try
         {
-            AppendRow(builder, "Kontoauszugsnummer", request.StatementNumber.Trim());
-        }
-        AppendRow(builder, "Zeitraum von", request.PeriodFrom.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture));
-        AppendRow(builder, "Zeitraum bis", request.PeriodTo.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture));
-        if (request.OpeningBalance is decimal opening)
-        {
-            AppendRow(builder, "Anfangssaldo", opening.ToString("G29", CultureInfo.InvariantCulture));
-        }
-        if (request.ClosingBalance is decimal closing)
-        {
-            AppendRow(builder, "Endsaldo", closing.ToString("G29", CultureInfo.InvariantCulture));
-        }
+            var builder = new StringBuilder();
+            builder.AppendLine("SASD Finance Control;Manuell erfasster Kontoauszug");
+            if (!string.IsNullOrWhiteSpace(request.StatementNumber))
+            {
+                AppendRow(builder, "Kontoauszugsnummer", request.StatementNumber.Trim());
+            }
+            AppendRow(builder, "Zeitraum von", request.PeriodFrom.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture));
+            AppendRow(builder, "Zeitraum bis", request.PeriodTo.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture));
+            if (request.OpeningBalance is decimal opening)
+            {
+                AppendRow(builder, "Anfangssaldo", opening.ToString("G29", CultureInfo.InvariantCulture));
+            }
+            if (request.ClosingBalance is decimal closing)
+            {
+                AppendRow(builder, "Endsaldo", closing.ToString("G29", CultureInfo.InvariantCulture));
+            }
 
-        AppendRow(
-            builder,
+            AppendRow(
+                builder,
             "Buchungstag",
             "Wertstellung",
             "Betrag",
@@ -66,11 +68,11 @@ public sealed class ManualBankStatementCsvWriter : IManualBankStatementSourceWri
             "Bankreferenz",
             "Storno");
 
-        foreach (var transaction in request.Transactions)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            AppendRow(
-                builder,
+            foreach (var transaction in request.Transactions)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                AppendRow(
+                    builder,
                 transaction.BookingDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture),
                 transaction.ValueDate?.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) ?? string.Empty,
                 transaction.Amount.ToString("G29", CultureInfo.InvariantCulture),
@@ -82,15 +84,26 @@ public sealed class ManualBankStatementCsvWriter : IManualBankStatementSourceWri
                 transaction.MandateReference ?? string.Empty,
                 transaction.EndToEndId ?? string.Empty,
                 transaction.BankReference ?? string.Empty,
-                transaction.IsReversal ? "Ja" : string.Empty);
-        }
+                    transaction.IsReversal ? "Ja" : string.Empty);
+            }
 
-        await File.WriteAllTextAsync(
-            filePath,
-            builder.ToString(),
-            new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
-            cancellationToken).ConfigureAwait(false);
-        return filePath;
+            await File.WriteAllTextAsync(
+                filePath,
+                builder.ToString(),
+                new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
+                cancellationToken).ConfigureAwait(false);
+            return filePath;
+        }
+        catch
+        {
+            // The caller cannot clean up when writing fails before a path is
+            // returned. The writer therefore owns rollback of its staging root.
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+            throw;
+        }
     }
 
     /// <inheritdoc />

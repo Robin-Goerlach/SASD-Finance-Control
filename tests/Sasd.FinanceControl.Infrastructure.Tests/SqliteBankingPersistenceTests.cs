@@ -7,6 +7,7 @@ using Sasd.FinanceControl.Domain.Entities;
 using Sasd.FinanceControl.Infrastructure.Documents;
 using Sasd.FinanceControl.Infrastructure.Persistence;
 using Sasd.FinanceControl.Infrastructure.Persistence.Repositories;
+using Sasd.FinanceControl.Import.Banking;
 using Xunit;
 
 namespace Sasd.FinanceControl.Infrastructure.Tests;
@@ -136,6 +137,63 @@ public sealed class SqliteBankingPersistenceTests : IDisposable
         Assert.True(deleteException.Message.Contains("immutable", StringComparison.OrdinalIgnoreCase));
     }
 
+    [Fact]
+    public async Task CreateManualStatementAsync_UsesParserArchiveAndImmutableDuplicatePath()
+    {
+        await CreateInitializer().InitializeAsync();
+        var accountRepository = new SqliteBankAccountRepository(_connectionFactory, _clock);
+        var account = BankAccount.Create(
+            "Geschäftskonto", "Example Bank", "SASD GmbH",
+            "DE89370400440532013000", null, "EUR");
+        await accountRepository.AddAsync(account);
+        var documentRepository = new SqliteDocumentRepository(_connectionFactory, _clock);
+        var archive = new DocumentArchiveService(
+            documentRepository,
+            new FileSystemDocumentStorage(_archiveDirectory),
+            new SqliteSupplierRepository(_connectionFactory, _clock),
+            _clock);
+        var service = new BankingService(
+            new SqliteBankingRepository(_connectionFactory),
+            accountRepository,
+            new CsvBankStatementFileImporter(),
+            new ManualBankStatementCsvWriter(),
+            archive,
+            _clock);
+        var request = new ManualBankStatementRequest(
+            account.Id,
+            "08/2026-MANUAL",
+            new DateOnly(2026, 8, 1),
+            new DateOnly(2026, 8, 31),
+            100m,
+            85m,
+            [
+                new ManualBankTransactionRequest(
+                    new DateOnly(2026, 8, 15), null, 25m, "debit", "Synthetic debit",
+                    "Example GmbH", null, null, "E2E-DEBIT", null, false),
+                new ManualBankTransactionRequest(
+                    new DateOnly(2026, 8, 16), null, 10m, "credit", "Synthetic credit",
+                    "Example AG", null, null, "E2E-CREDIT", null, false),
+            ]);
+
+        var first = await service.CreateManualStatementAsync(request);
+        var duplicate = await service.CreateManualStatementAsync(request);
+
+        Assert.False(first.WasAlreadyImported);
+        Assert.Equal(2, first.NewTransactionCount);
+        Assert.True(duplicate.WasAlreadyImported);
+        await using var connection = await _connectionFactory.CreateOpenConnectionAsync();
+        Assert.Equal(1L, await ScalarAsync(connection, "SELECT COUNT(*) FROM bank_statements WHERE import_source = 'Manual';"));
+        Assert.Equal(2L, await ScalarAsync(connection, "SELECT COUNT(*) FROM bank_transactions;"));
+        Assert.Equal(-15m, await DecimalScalarAsync(connection, "SELECT SUM(CAST(amount_decimal AS REAL)) FROM bank_transactions;"));
+
+        await using var provenanceCommand = connection.CreateCommand();
+        provenanceCommand.CommandText = "SELECT source, notes FROM documents LIMIT 1;";
+        await using var reader = await provenanceCommand.ExecuteReaderAsync();
+        Assert.True(await reader.ReadAsync());
+        Assert.Equal("Banking Manual", reader.GetString(0));
+        Assert.Contains("erzeugter Nachweis", reader.GetString(1), StringComparison.OrdinalIgnoreCase);
+    }
+
     public void Dispose()
     {
         SqliteConnection.ClearAllPools();
@@ -191,6 +249,13 @@ public sealed class SqliteBankingPersistenceTests : IDisposable
         await using var command = connection.CreateCommand();
         command.CommandText = sql;
         return Convert.ToInt64(await command.ExecuteScalarAsync());
+    }
+
+    private static async Task<decimal> DecimalScalarAsync(SqliteConnection connection, string sql)
+    {
+        await using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        return Convert.ToDecimal(await command.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture);
     }
 
     private sealed class FakeClock : IApplicationClock

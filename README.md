@@ -131,3 +131,17 @@ Vor dem nächsten fachlichen Ausbau wird der aktuelle Stand technisch gehärtet:
 
 Die größeren Persistenz-Härtungen (Dokument-Import-Recovery und
 Migrations-Checksums) folgen bewusst als eigener technischer Block.
+
+## Manuelle Kontoauszugserfassung
+
+Im Banking-Arbeitsbereich kann für genau ein ausgewähltes Bankkonto ein kompletter
+Kontoauszug über **„Manuell erfassen …“** erfasst und abgeschlossen werden. Der
+Dialog zeigt laufende Soll-/Haben-Summen, die Nettoveränderung und bei vorhandenem
+Anfangssaldo den erwarteten Endsaldo. Bis zum Abschluss bleiben alle Eingaben rein
+transient.
+
+Beim Abschluss validiert die Anwendung Zeitraum, Buchungen und Salden, erzeugt eine
+deterministische CSV-Nachweisdatei, prüft diese erneut mit dem normalen Banking-
+Parser und archiviert sie ausdrücklich als erzeugten manuellen Nachweis. Anschließend
+gelten dieselben Dubletten- und Unveränderlichkeitsregeln wie für importierte
+Kontoauszüge.

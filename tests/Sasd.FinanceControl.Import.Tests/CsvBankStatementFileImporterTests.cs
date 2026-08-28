@@ -126,6 +126,63 @@ public sealed class CsvBankStatementFileImporterTests : IDisposable
         }
     }
 
+    [Fact]
+    public async Task ManualWriter_SameContent_ProducesDeterministicEvidenceBytesAndCleansStaging()
+    {
+        var writer = new ManualBankStatementCsvWriter();
+        var request = CreateManualRequest();
+        var firstPath = await writer.WriteAsync(request, "EUR");
+        var secondPath = await writer.WriteAsync(request, "EUR");
+        var firstDirectory = Path.GetDirectoryName(firstPath)!;
+        var secondDirectory = Path.GetDirectoryName(secondPath)!;
+
+        try
+        {
+            Assert.Equal(await File.ReadAllBytesAsync(firstPath), await File.ReadAllBytesAsync(secondPath));
+        }
+        finally
+        {
+            await writer.DeleteAsync(firstPath);
+            await writer.DeleteAsync(secondPath);
+        }
+
+        Assert.False(Directory.Exists(firstDirectory));
+        Assert.False(Directory.Exists(secondDirectory));
+    }
+
+    [Fact]
+    public async Task ManualWriter_PreCancelledWrite_DoesNotLeaveNewStagingDirectory()
+    {
+        var stagingRoot = Path.Combine(Path.GetTempPath(), "SASD.FinanceControl", "manual-bank-statements");
+        var before = Directory.Exists(stagingRoot)
+            ? Directory.EnumerateDirectories(stagingRoot).ToHashSet(StringComparer.OrdinalIgnoreCase)
+            : [];
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => new ManualBankStatementCsvWriter().WriteAsync(CreateManualRequest(), "EUR", cancellation.Token));
+
+        var after = Directory.Exists(stagingRoot)
+            ? Directory.EnumerateDirectories(stagingRoot).ToHashSet(StringComparer.OrdinalIgnoreCase)
+            : [];
+        Assert.Equal(before, after);
+    }
+
+    private static ManualBankStatementRequest CreateManualRequest()
+        => new(
+            Guid.Parse("11111111-1111-1111-1111-111111111111"),
+            "08/2026",
+            new DateOnly(2026, 8, 1),
+            new DateOnly(2026, 8, 31),
+            1_000m,
+            975m,
+            [
+                new ManualBankTransactionRequest(
+                    new DateOnly(2026, 8, 15), new DateOnly(2026, 8, 15), -25m, "debit",
+                    "Synthetic hosting August", "Example GmbH", null, null, "E2E-SYNTHETIC", null, false),
+            ]);
+
     public void Dispose()
     {
         if (Directory.Exists(_directory)) Directory.Delete(_directory, recursive: true);

@@ -3,6 +3,7 @@
     <ProjectReference Include="..\..\src\Sasd.FinanceControl.Infrastructure\Sasd.FinanceControl.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Sasd.FinanceControl.Application\Sasd.FinanceControl.Application.csproj" />
     <ProjectReference Include="..\..\src\Sasd.FinanceControl.Domain\Sasd.FinanceControl.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Sasd.FinanceControl.Import\Sasd.FinanceControl.Import.csproj" />
   </ItemGroup>
 
   <ItemGroup>
