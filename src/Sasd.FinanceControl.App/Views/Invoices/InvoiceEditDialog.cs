@@ -11,6 +11,8 @@ namespace Sasd.FinanceControl.App.Views.Invoices;
 public sealed class InvoiceEditDialog : Form
 {
     private readonly InvoiceDetails? _existing;
+    private readonly IInvoiceLineFileImporter _invoiceLineImporter;
+    private readonly List<string> _importedLineSourceFiles = [];
     private readonly ComboBox _supplier = new() { DropDownStyle = ComboBoxStyle.DropDownList };
     private readonly TextBox _internalNumber = new() { ReadOnly = true };
     private readonly TextBox _externalNumber = new();
@@ -28,9 +30,11 @@ public sealed class InvoiceEditDialog : Form
     /// <summary>Initializes the invoice editor.</summary>
     public InvoiceEditDialog(
         IReadOnlyList<SupplierListItem> suppliers,
+        IInvoiceLineFileImporter invoiceLineImporter,
         InvoiceDetails? existing = null)
     {
         ArgumentNullException.ThrowIfNull(suppliers);
+        _invoiceLineImporter = invoiceLineImporter ?? throw new ArgumentNullException(nameof(invoiceLineImporter));
         _existing = existing;
         Text = existing is null ? "Rechnung anlegen" : $"Rechnung bearbeiten – {existing.InvoiceNumber}";
         StartPosition = FormStartPosition.CenterParent;
@@ -59,6 +63,16 @@ public sealed class InvoiceEditDialog : Form
 
     /// <summary>Gets the validated update request after OK for an existing invoice.</summary>
     public UpdateInvoiceRequest? UpdateRequest { get; private set; }
+
+    /// <summary>
+    /// Gets CSV source files whose rows were accepted into the current editor session.
+    /// </summary>
+    /// <remarks>
+    /// The management view archives these files only after the invoice itself
+    /// has been persisted successfully. This keeps the dialog free from
+    /// infrastructure/document-storage responsibilities.
+    /// </remarks>
+    public IReadOnlyList<string> ImportedLineSourceFiles => _importedLineSourceFiles;
 
     private void BuildUi()
     {
@@ -104,11 +118,13 @@ public sealed class InvoiceEditDialog : Form
         var lineToolbar = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, WrapContents = false };
         var add = new Button { Text = "Position hinzufügen", AutoSize = true };
         add.Click += (_, _) => AddLine();
+        var import = new Button { Text = "CSV-Positionen importieren …", AutoSize = true };
+        import.Click += async (_, _) => await ImportLinesAsync();
         var edit = new Button { Text = "Position bearbeiten", AutoSize = true };
         edit.Click += (_, _) => EditLine();
         var remove = new Button { Text = "Position entfernen", AutoSize = true };
         remove.Click += (_, _) => RemoveLine();
-        lineToolbar.Controls.AddRange([add, edit, remove]);
+        lineToolbar.Controls.AddRange([add, import, edit, remove]);
         lineArea.Controls.Add(lineToolbar, 0, 0);
         ConfigureLineGrid();
         lineArea.Controls.Add(_lineGrid, 0, 1);
@@ -204,6 +220,89 @@ public sealed class InvoiceEditDialog : Form
         {
             _lines.Add(dialog.Result);
             RefreshLineGrid();
+        }
+    }
+
+    private async Task ImportLinesAsync()
+    {
+        using var fileDialog = new OpenFileDialog
+        {
+            Title = "Rechnungspositionen aus CSV importieren",
+            Filter = "CSV-Dateien (*.csv)|*.csv|Textdateien (*.txt)|*.txt|Alle Dateien (*.*)|*.*",
+            CheckFileExists = true,
+            Multiselect = false,
+        };
+
+        if (fileDialog.ShowDialog(this) != DialogResult.OK)
+        {
+            return;
+        }
+
+        try
+        {
+            UseWaitCursor = true;
+            var preview = await _invoiceLineImporter.ParseAsync(fileDialog.FileName);
+            UseWaitCursor = false;
+
+            using var previewDialog = new InvoiceLineImportPreviewDialog(preview);
+            if (previewDialog.ShowDialog(this) != DialogResult.OK)
+            {
+                return;
+            }
+
+            if (_lines.Count > 0)
+            {
+                var choice = MessageBox.Show(
+                    this,
+                    "Es sind bereits Rechnungspositionen vorhanden.\n\n"
+                    + "Ja = importierte Positionen anhängen\n"
+                    + "Nein = vorhandene Positionen durch den Import ersetzen\n"
+                    + "Abbrechen = nichts ändern",
+                    "CSV-Rechnungsimport",
+                    MessageBoxButtons.YesNoCancel,
+                    MessageBoxIcon.Question);
+
+                if (choice == DialogResult.Cancel)
+                {
+                    return;
+                }
+
+                if (choice == DialogResult.No)
+                {
+                    _lines.Clear();
+                }
+            }
+
+            foreach (var row in preview.Rows)
+            {
+                // Imported rows are always new invoice lines. Existing stable
+                // line IDs must never leak from an unrelated source file.
+                _lines.Add(row.Line with { Id = null });
+            }
+
+            if (!_importedLineSourceFiles.Contains(
+                    preview.SourceFilePath,
+                    StringComparer.OrdinalIgnoreCase))
+            {
+                _importedLineSourceFiles.Add(preview.SourceFilePath);
+            }
+
+            RefreshLineGrid(_lines.Count - 1);
+        }
+        catch (Exception exception) when (exception is IOException
+                                          or UnauthorizedAccessException
+                                          or ArgumentException)
+        {
+            MessageBox.Show(
+                this,
+                exception.Message,
+                "CSV-Rechnungsimport",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+        }
+        finally
+        {
+            UseWaitCursor = false;
         }
     }
 

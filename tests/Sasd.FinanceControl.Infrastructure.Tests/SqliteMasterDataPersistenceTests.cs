@@ -104,6 +104,30 @@ public sealed class SqliteMasterDataPersistenceTests : IDisposable
     }
 
     [Fact]
+    public async Task SupplierRepository_NonMatchingSearch_CanHidePersistedSupplierWithoutDeletingIt()
+    {
+        // This documents the distinction behind the Milestone-13 UI fix:
+        // a successfully persisted supplier may legitimately be absent from a
+        // filtered list. The UI therefore performs a read-back after saving
+        // and clears a hiding filter before concluding that the row vanished.
+        await CreateInitializer().InitializeAsync();
+        var repository = new SqliteSupplierRepository(_connectionFactory, _clock);
+
+        var supplier = Supplier.Create(
+            await repository.ReserveNextSupplierNumberAsync(),
+            "Example Security GmbH",
+            "Security");
+        await repository.AddAsync(supplier);
+
+        var filtered = await repository.SearchAsync("does-not-match", includeInactive: false);
+        var restored = await repository.GetByIdAsync(supplier.Id);
+
+        Assert.Empty(filtered);
+        Assert.NotNull(restored);
+        Assert.Equal("Example Security GmbH", restored!.SupplierName);
+    }
+
+    [Fact]
     public async Task CategoryRepository_AddTwoCategories_KeepsBothRowsIndependent()
     {
         await CreateInitializer().InitializeAsync();

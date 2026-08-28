@@ -124,14 +124,52 @@
 
 ## Spätere Ausbaustufen
 
-- Asset-Management
-- erweiterte Bank-/Rechnungsimporte
+- erweiterte Bankimporte und konfigurierbare Importprofile
 - Audit- und Compliance-Ausbau
 - ERP-nahe Erweiterungen
 
 
 ## Milestone 12 – Asset Management
+
+**Stand: implementiert.**
+
 - operatives Assetregister
 - Herkunft aus Asset-Kandidaten der Bestellungen
 - Inventarkennzeichen, Seriennummer, Standort, Verantwortlichkeit und Lebenszyklusstatus
 - keine steuerliche Anlagenbuchhaltung
+
+## Milestone 13 – Erweiterte Rechnungsimporte I
+
+**Stand: in Milestone 13 implementiert.**
+
+- Rechnungspositionen aus CSV importieren
+- deutsche und englische Spaltenaliasnamen erkennen
+- Semikolon-, Komma- und Tabulator-Dateien verarbeiten
+- Quote-Regeln und explizite Dezimalnormalisierung unterstützen
+- Import vor Persistenz vollständig als Vorschau anzeigen
+- fehlerhafte Zeilen mit Quellzeilennummer melden und Teilimporte verhindern
+- bestätigte CSV-Quellen nach erfolgreichem Rechnungsspeichern archivieren und verknüpfen
+- Lieferantenliste nach dem Speichern per Read-back gegen versteckende Filter absichern
+- verbleibende Nullable-Warnungen des M12-Asset-Editors beseitigen
+
+> Die automatische Erkennung kompletter Lieferantenrechnungen (z. B. OCR/PDF,
+> E-Rechnung oder DATEV) ist bewusst noch nicht Teil dieses Milestones.
+
+## Milestone 13 Hardening 1 – UI-Zustand und Async-Races
+
+**Stand: technischer Konsolidierungsschritt vor dem nächsten fachlichen Milestone.**
+
+- ursprüngliche `SelectionChanged -> Neu -> verspäteter Load`-Fehlerfolge als Regressionstest festhalten
+- `EditorSession` als autoritative Create/Edit-Zustandsquelle beibehalten
+- wiederverwendbares `AsyncRequestGate` für ersetzbare UI-Abfragen einführen
+- Asset-Detail- und Listenabfragen gegen veraltete asynchrone Ergebnisse absichern
+- Lieferanten- und Vertragsauswahl zusätzlich per Cancellation härten
+- CI in Release-Konfiguration mit `-warnaserror` ausführen
+
+### Nächster technischer Hardening-Block vor größeren Integrationen
+
+- Pending/Recovery-Zustand für Dokumentarchiv und Datenbankeintrag
+- Checksums für veröffentlichte SQLite-Migrationen
+- präziseres Mapping von SQLite-Constraint-Fehlern
+- Search/Pagination/N+1-Optimierung dort, wo reale Datenmengen es erforderlich machen
+- Nummernreservierung fachlich hinsichtlich erlaubter Nummernlücken dokumentieren

@@ -50,6 +50,7 @@ public sealed class ContractManagementView : UserControl
     private readonly Label _summaryLabel = new();
 
     private readonly EditorSession _editorSession = new();
+    private readonly AsyncRequestGate _selectionRequests = new();
     private bool _loadingSelection;
 
     /// <summary>Initializes the contract management view.</summary>
@@ -78,6 +79,7 @@ public sealed class ContractManagementView : UserControl
         if (disposing)
         {
             _lifetime.Cancel();
+            _selectionRequests.Dispose();
             _lifetime.Dispose();
         }
 
@@ -490,6 +492,11 @@ public sealed class ContractManagementView : UserControl
 
     private async Task LoadSelectedContractAsync()
     {
+        if (_lifetime.IsCancellationRequested)
+        {
+            return;
+        }
+
         if (_loadingSelection
             || _contractGrid.SelectedRows.Count != 1
             || _contractGrid.SelectedRows[0].DataBoundItem is not ContractRow row)
@@ -498,10 +505,12 @@ public sealed class ContractManagementView : UserControl
         }
 
         var selectionVersion = _editorSession.BeginSelectionLoad();
+        var request = _selectionRequests.Begin(_lifetime.Token);
         try
         {
-            var details = await _contractService.GetAsync(row.Id, _lifetime.Token);
-            if (!_editorSession.TryCompleteSelectionLoad(selectionVersion, details.Id))
+            var details = await _contractService.GetAsync(row.Id, request.CancellationToken);
+            if (!_selectionRequests.IsCurrent(request.Generation)
+                || !_editorSession.TryCompleteSelectionLoad(selectionVersion, details.Id))
             {
                 return;
             }
@@ -509,12 +518,16 @@ public sealed class ContractManagementView : UserControl
             PopulateEditor(details);
             await LoadProjectionAsync();
         }
-        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
+        catch (OperationCanceledException) when (request.CancellationToken.IsCancellationRequested)
         {
+            // Expected when another row is selected or the user starts a new contract.
         }
         catch (Exception exception)
         {
-            ReportError("Der Vertrag konnte nicht geladen werden.", exception);
+            if (_selectionRequests.IsCurrent(request.Generation))
+            {
+                ReportError("Der Vertrag konnte nicht geladen werden.", exception);
+            }
         }
     }
 
@@ -549,6 +562,7 @@ public sealed class ContractManagementView : UserControl
 
     private void BeginNewContract()
     {
+        _selectionRequests.CancelCurrent();
         _editorSession.BeginCreate();
         _numberTextBox.Clear();
         _titleTextBox.Clear();

@@ -40,6 +40,7 @@ public sealed class PageViewFactory : IPageViewFactory
     private readonly PaymentAssignmentService _paymentAssignmentService;
     private readonly ContractService _contractService;
     private readonly InvoiceService _invoiceService;
+    private readonly IInvoiceLineFileImporter _invoiceLineImporter;
     private readonly PurchaseOrderService _purchaseOrderService;
     private readonly ReconciliationService _reconciliationService;
     private readonly ReportingService _reportingService;
@@ -61,6 +62,7 @@ public sealed class PageViewFactory : IPageViewFactory
         PaymentAssignmentService paymentAssignmentService,
         ContractService contractService,
         InvoiceService invoiceService,
+        IInvoiceLineFileImporter invoiceLineImporter,
         PurchaseOrderService purchaseOrderService,
         ReconciliationService reconciliationService,
         ReportingService reportingService,
@@ -80,6 +82,7 @@ public sealed class PageViewFactory : IPageViewFactory
         _paymentAssignmentService = paymentAssignmentService;
         _contractService = contractService;
         _invoiceService = invoiceService;
+        _invoiceLineImporter = invoiceLineImporter;
         _purchaseOrderService = purchaseOrderService;
         _reconciliationService = reconciliationService;
         _reportingService = reportingService;
@@ -133,6 +136,7 @@ public sealed class PageViewFactory : IPageViewFactory
                 _loggerFactory.CreateLogger<ContractManagementView>()),
             NavigationTarget.Invoices => new InvoiceManagementView(
                 _invoiceService,
+                _invoiceLineImporter,
                 _reconciliationService,
                 _supplierService,
                 _documentArchiveService,

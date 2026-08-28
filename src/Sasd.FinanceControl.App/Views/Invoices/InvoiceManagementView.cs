@@ -9,11 +9,12 @@ using Sasd.FinanceControl.Domain.Entities;
 namespace Sasd.FinanceControl.App.Views.Invoices;
 
 /// <summary>
-/// Milestone 7 workspace for incoming supplier invoices and line items.
+/// Workspace for incoming supplier invoices, including Milestone 13 CSV line import.
 /// </summary>
 public sealed class InvoiceManagementView : UserControl
 {
     private readonly InvoiceService _invoiceService;
+    private readonly IInvoiceLineFileImporter _invoiceLineImporter;
     private readonly ReconciliationService _reconciliationService;
     private readonly SupplierService _supplierService;
     private readonly DocumentArchiveService _documentArchive;
@@ -28,6 +29,7 @@ public sealed class InvoiceManagementView : UserControl
     /// <summary>Initializes the invoice workspace.</summary>
     public InvoiceManagementView(
         InvoiceService invoiceService,
+        IInvoiceLineFileImporter invoiceLineImporter,
         ReconciliationService reconciliationService,
         SupplierService supplierService,
         DocumentArchiveService documentArchive,
@@ -35,6 +37,7 @@ public sealed class InvoiceManagementView : UserControl
         ILogger<InvoiceManagementView> logger)
     {
         _invoiceService = invoiceService;
+        _invoiceLineImporter = invoiceLineImporter;
         _reconciliationService = reconciliationService;
         _supplierService = supplierService;
         _documentArchive = documentArchive;
@@ -67,7 +70,7 @@ public sealed class InvoiceManagementView : UserControl
         {
             AutoSize = true,
             MaximumSize = new Size(1100, 0),
-            Text = "Milestone 7: Eingangsrechnungen werden mit stabilen Positionen erfasst. Der Zahlungsstatus wird noch nicht manuell behauptet; Milestone 8 leitet ihn aus der Zuordnung zu unveränderlichen Banktransaktionen ab. Positions-IDs sind bereits stabil für spätere Projekt-/Kostenstellen-Allokationen.",
+            Text = "Milestone 13: Eingangsrechnungen behalten ihre stabilen Positionen und den aus Banktransaktionen abgeleiteten Zahlungsstatus. Zusätzlich können Rechnungspositionen jetzt kontrolliert per CSV mit Vorschau und Zeilendiagnose übernommen werden; bestätigte CSV-Quellen werden nach dem Speichern im Dokumentenarchiv gesichert.",
             Margin = new Padding(0, 0, 0, 8),
         }, 0, 0);
 
@@ -187,7 +190,7 @@ public sealed class InvoiceManagementView : UserControl
                 _notifications.ShowError("Rechnungen", "Bitte zuerst mindestens einen aktiven Lieferanten anlegen.");
                 return;
             }
-            using var dialog = new InvoiceEditDialog(suppliers);
+            using var dialog = new InvoiceEditDialog(suppliers, _invoiceLineImporter);
             if (dialog.ShowDialog(FindForm()) != DialogResult.OK || dialog.CreateRequest is null)
             {
                 return;
@@ -195,6 +198,11 @@ public sealed class InvoiceManagementView : UserControl
 
             SetBusy(true);
             var created = await _invoiceService.CreateAsync(dialog.CreateRequest, _lifetime.Token);
+            await ArchiveImportedLineSourcesAsync(
+                created.Id,
+                created.SupplierId,
+                created.InvoiceDate,
+                dialog.ImportedLineSourceFiles);
             await LoadAsync(created.Id);
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
@@ -224,7 +232,7 @@ public sealed class InvoiceManagementView : UserControl
             var allowed = suppliers.Where(item => item.IsActive || item.Id == details.SupplierId).ToArray();
             SetBusy(false);
 
-            using var dialog = new InvoiceEditDialog(allowed, details);
+            using var dialog = new InvoiceEditDialog(allowed, _invoiceLineImporter, details);
             if (dialog.ShowDialog(FindForm()) != DialogResult.OK || dialog.UpdateRequest is null)
             {
                 return;
@@ -232,6 +240,11 @@ public sealed class InvoiceManagementView : UserControl
 
             SetBusy(true);
             var updated = await _invoiceService.UpdateAsync(dialog.UpdateRequest, _lifetime.Token);
+            await ArchiveImportedLineSourcesAsync(
+                updated.Id,
+                updated.SupplierId,
+                updated.InvoiceDate,
+                dialog.ImportedLineSourceFiles);
             await LoadAsync(updated.Id);
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
@@ -244,6 +257,55 @@ public sealed class InvoiceManagementView : UserControl
         finally
         {
             SetBusy(false);
+        }
+    }
+
+    private async Task ArchiveImportedLineSourcesAsync(
+        Guid invoiceId,
+        Guid supplierId,
+        DateOnly invoiceDate,
+        IReadOnlyList<string> sourceFiles)
+    {
+        foreach (var sourceFile in sourceFiles.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            try
+            {
+                var imported = await _documentArchive.ImportAsync(
+                    new ImportDocumentRequest(
+                        sourceFile,
+                        DocumentType.Other,
+                        invoiceDate,
+                        "CSV-Rechnungspositionsimport",
+                        "Milestone 13: Quelldatei eines bestätigten Rechnungspositionsimports.",
+                        supplierId),
+                    _lifetime.Token);
+
+                _ = await _invoiceService.LinkDocumentAsync(
+                    invoiceId,
+                    imported.Document.Id,
+                    _lifetime.Token);
+            }
+            catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception exception)
+            {
+                // The invoice itself is already persisted at this point.
+                // Report an archive/link problem explicitly instead of falsely
+                // telling the user that saving the invoice failed.
+                _logger.LogError(
+                    exception,
+                    "Invoice {InvoiceId} was saved, but CSV import source {SourceFile} could not be archived.",
+                    invoiceId,
+                    sourceFile);
+                _notifications.ShowError(
+                    "Rechnungen",
+                    "Die Rechnung wurde gespeichert, aber die CSV-Importquelle konnte nicht "
+                    + "vollständig archiviert/verknüpft werden."
+                    + Environment.NewLine
+                    + exception.Message);
+            }
         }
     }
 

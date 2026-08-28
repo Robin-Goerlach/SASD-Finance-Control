@@ -34,9 +34,12 @@ public sealed class SupplierMasterDataView : UserControl
     private readonly TextBox _notesTextBox = new();
     private readonly Button _saveButton = new();
     private readonly Button _activeButton = new();
+    private readonly Label _listStatusLabel = new() { AutoSize = true, Margin = new Padding(8, 7, 0, 0) };
     private readonly EditorSession _editorSession = new();
+    private readonly AsyncRequestGate _selectionRequests = new();
     private bool _selectedIsActive = true;
     private bool _loadingSelection;
+    private bool _suppressFilterReload;
 
     /// <summary>Initializes the supplier view.</summary>
     public SupplierMasterDataView(
@@ -60,6 +63,7 @@ public sealed class SupplierMasterDataView : UserControl
         if (disposing)
         {
             _lifetime.Cancel();
+            _selectionRequests.Dispose();
             _lifetime.Dispose();
         }
 
@@ -100,10 +104,22 @@ public sealed class SupplierMasterDataView : UserControl
         searchButton.Click += async (_, _) => await LoadSuppliersAsync();
         _includeInactiveCheckBox.Text = "Inaktive anzeigen";
         _includeInactiveCheckBox.AutoSize = true;
-        _includeInactiveCheckBox.CheckedChanged += async (_, _) => await LoadSuppliersAsync();
+        _includeInactiveCheckBox.CheckedChanged += async (_, _) =>
+        {
+            if (!_suppressFilterReload)
+            {
+                await LoadSuppliersAsync();
+            }
+        };
         var newButton = new Button { Text = "Neu", AutoSize = true };
         newButton.Click += (_, _) => BeginNewSupplier();
-        toolbar.Controls.AddRange([_searchTextBox, searchButton, _includeInactiveCheckBox, newButton]);
+        toolbar.Controls.AddRange([
+            _searchTextBox,
+            searchButton,
+            _includeInactiveCheckBox,
+            newButton,
+            _listStatusLabel,
+        ]);
         root.Controls.Add(toolbar, 0, 0);
 
         var split = new SplitContainer
@@ -244,8 +260,10 @@ public sealed class SupplierMasterDataView : UserControl
         panel.Controls.Add(control, 1, row);
     }
 
-    private async Task LoadSuppliersAsync(Guid? selectId = null)
+    private async Task<bool> LoadSuppliersAsync(Guid? selectId = null)
     {
+        var selectedItemIsVisible = selectId is null;
+
         try
         {
             SetBusy(true);
@@ -261,24 +279,34 @@ public sealed class SupplierMasterDataView : UserControl
 
             if (selectId is Guid id)
             {
+                selectedItemIsVisible = false;
                 foreach (DataGridViewRow row in _grid.Rows)
                 {
                     if (row.DataBoundItem is SupplierListItem item && item.Id == id)
                     {
                         row.Selected = true;
                         _grid.CurrentCell = row.Cells[0];
+                        selectedItemIsVisible = true;
                         break;
                     }
                 }
             }
+
+            _listStatusLabel.Text = items.Count == 1
+                ? "1 Lieferant angezeigt"
+                : $"{items.Count} Lieferanten angezeigt";
+
+            return selectedItemIsVisible;
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
         {
             // Normal when the page is closed while an asynchronous read runs.
+            return false;
         }
         catch (Exception exception)
         {
             ReportError("Lieferanten konnten nicht geladen werden.", exception);
+            return false;
         }
         finally
         {
@@ -289,6 +317,11 @@ public sealed class SupplierMasterDataView : UserControl
 
     private async Task LoadSelectedSupplierAsync()
     {
+        if (_lifetime.IsCancellationRequested)
+        {
+            return;
+        }
+
         if (_loadingSelection
             || _grid.SelectedRows.Count != 1
             || _grid.SelectedRows[0].DataBoundItem is not SupplierListItem item)
@@ -297,38 +330,28 @@ public sealed class SupplierMasterDataView : UserControl
         }
 
         var selectionVersion = _editorSession.BeginSelectionLoad();
+        var request = _selectionRequests.Begin(_lifetime.Token);
         try
         {
-            var details = await _service.GetAsync(item.Id, _lifetime.Token);
-            if (!_editorSession.TryCompleteSelectionLoad(selectionVersion, details.Id))
+            var details = await _service.GetAsync(item.Id, request.CancellationToken);
+            if (!_selectionRequests.IsCurrent(request.Generation)
+                || !_editorSession.TryCompleteSelectionLoad(selectionVersion, details.Id))
             {
                 return;
             }
 
-            _selectedIsActive = details.IsActive;
-            _numberTextBox.Text = details.SupplierNumber;
-            _nameTextBox.Text = details.SupplierName;
-            _typeTextBox.Text = details.SupplierType;
-            _contactTextBox.Text = details.ContactPerson ?? string.Empty;
-            _emailTextBox.Text = details.Email ?? string.Empty;
-            _phoneTextBox.Text = details.Phone ?? string.Empty;
-            _websiteTextBox.Text = details.Website ?? string.Empty;
-            _streetTextBox.Text = details.Street ?? string.Empty;
-            _postalCodeTextBox.Text = details.PostalCode ?? string.Empty;
-            _cityTextBox.Text = details.City ?? string.Empty;
-            _countryCodeTextBox.Text = details.CountryCode ?? string.Empty;
-            _taxIdTextBox.Text = details.TaxId ?? string.Empty;
-            _customerNumberTextBox.Text = details.CustomerNumber ?? string.Empty;
-            _paymentTermsTextBox.Text = details.PaymentTermsDays?.ToString() ?? string.Empty;
-            _notesTextBox.Text = details.Notes ?? string.Empty;
-            UpdateActiveButton();
+            ApplySupplierDetails(details);
         }
-        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
+        catch (OperationCanceledException) when (request.CancellationToken.IsCancellationRequested)
         {
+            // Expected when another row is selected or the user starts a new supplier.
         }
         catch (Exception exception)
         {
-            ReportError("Der Lieferant konnte nicht geladen werden.", exception);
+            if (_selectionRequests.IsCurrent(request.Generation))
+            {
+                ReportError("Der Lieferant konnte nicht geladen werden.", exception);
+            }
         }
     }
 
@@ -336,6 +359,7 @@ public sealed class SupplierMasterDataView : UserControl
     {
         // Create/Edit is explicit state now. This invalidates a supplier load
         // that may still be awaiting SQLite while the user presses "Neu".
+        _selectionRequests.CancelCurrent();
         _editorSession.BeginCreate();
         _selectedIsActive = true;
         foreach (var textBox in GetEditorTextBoxes())
@@ -419,9 +443,41 @@ public sealed class SupplierMasterDataView : UserControl
                 savedId = saved.Id;
             }
 
+            // Read the just-written row back through the Application service.
+            // This separates a real persistence failure from a mere list-filter
+            // issue and gives the UI an authoritative object to display.
+            var persisted = await _service.GetAsync(savedId, _lifetime.Token);
             _editorSession.MarkSaved(savedId);
-            await LoadSuppliersAsync(savedId);
-            await SelectAndLoadAsync(savedId);
+
+            var visibleWithCurrentFilter = await LoadSuppliersAsync(savedId);
+            if (!visibleWithCurrentFilter)
+            {
+                // A supplier can be saved correctly while the current search
+                // text hides it immediately afterwards. Clear only the filters
+                // required to make the saved row visible, then reload once.
+                _suppressFilterReload = true;
+                try
+                {
+                    _searchTextBox.Clear();
+                    if (!persisted.IsActive)
+                    {
+                        _includeInactiveCheckBox.Checked = true;
+                    }
+                }
+                finally
+                {
+                    _suppressFilterReload = false;
+                }
+
+                await LoadSuppliersAsync(savedId);
+            }
+
+            ApplySupplierDetails(persisted);
+            _listStatusLabel.Text = $"{persisted.SupplierNumber} wurde gespeichert und ist in der Datenbank vorhanden.";
+            _logger.LogInformation(
+                "Supplier {SupplierNumber} ({SupplierId}) saved and verified by read-back.",
+                persisted.SupplierNumber,
+                persisted.Id);
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
         {
@@ -436,12 +492,24 @@ public sealed class SupplierMasterDataView : UserControl
         }
     }
 
-    private async Task SelectAndLoadAsync(Guid id)
+    private void ApplySupplierDetails(SupplierDetails details)
     {
-        var details = await _service.GetAsync(id, _lifetime.Token);
-        _editorSession.MarkSaved(id);
         _selectedIsActive = details.IsActive;
         _numberTextBox.Text = details.SupplierNumber;
+        _nameTextBox.Text = details.SupplierName;
+        _typeTextBox.Text = details.SupplierType;
+        _contactTextBox.Text = details.ContactPerson ?? string.Empty;
+        _emailTextBox.Text = details.Email ?? string.Empty;
+        _phoneTextBox.Text = details.Phone ?? string.Empty;
+        _websiteTextBox.Text = details.Website ?? string.Empty;
+        _streetTextBox.Text = details.Street ?? string.Empty;
+        _postalCodeTextBox.Text = details.PostalCode ?? string.Empty;
+        _cityTextBox.Text = details.City ?? string.Empty;
+        _countryCodeTextBox.Text = details.CountryCode ?? string.Empty;
+        _taxIdTextBox.Text = details.TaxId ?? string.Empty;
+        _customerNumberTextBox.Text = details.CustomerNumber ?? string.Empty;
+        _paymentTermsTextBox.Text = details.PaymentTermsDays?.ToString() ?? string.Empty;
+        _notesTextBox.Text = details.Notes ?? string.Empty;
         UpdateActiveButton();
     }
 

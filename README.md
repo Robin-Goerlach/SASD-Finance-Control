@@ -61,20 +61,23 @@ Dieses Projekt dient zunächst der internen Kontrolle und Dokumentation. Steuerl
 
 ## Aktueller Entwicklungsstand
 
-Milestone 12 ergänzt **Einstellungen und verifizierte lokale Backups**:
+Milestone 13 erweitert die vorhandene Rechnungsverwaltung um einen kontrollierten
+**CSV-Import für Rechnungspositionen** und räumt zwei im praktischen Windows-Lauf
+sichtbare Qualitätsprobleme auf:
 
-- Der bisherige Navigationspunkt `Einstellungen` ist produktiv.
-- Nicht sensitive Betriebsparameter werden benutzerspezifisch gespeichert.
-- Die Konfigurationsreihenfolge umfasst jetzt `appsettings.User.json`.
-- Backup-Inhalt und lokale Aufbewahrung sind konfigurierbar.
-- SQLite wird während des laufenden Betriebs über die Online Backup API konsistent gesichert.
-- Der Datenbank-Snapshot wird vor Veröffentlichung mit `PRAGMA integrity_check` geprüft.
-- Dokumentenarchiv, Konfiguration und optional strukturierte Logs werden in das ZIP aufgenommen.
-- Jede Nutzdatei wird im `manifest.json` mit Länge und SHA-256 beschrieben.
-- Backups können in der Anwendung vollständig gegen das Manifest verifiziert werden.
-- `.partial`-Dateien verhindern, dass abgebrochene Sicherungen als gültige Backups erscheinen.
-- Retention wird erst nach erfolgreicher Veröffentlichung angewendet.
-- Ein In-App-Restore ist aus Sicherheitsgründen bewusst noch nicht enthalten.
+- CSV-Positionen werden zunächst ausschließlich als Vorschau geparst.
+- Deutsche und englische Spaltenbezeichnungen sowie Semikolon, Komma und Tabulator
+  werden unterstützt.
+- Fehlerhafte Datenzeilen blockieren den Gesamtimport und nennen die Quellzeile.
+- Netto-, Steuer- und Bruttowerte verwenden dieselbe Domainlogik wie manuell
+  erfasste Rechnungspositionen.
+- Bestätigte CSV-Quelldateien werden nach erfolgreichem Rechnungsspeichern im
+  vorhandenen Dokumentenarchiv gesichert und mit Rechnung/Lieferant verknüpft.
+- Die Lieferantenansicht prüft einen frisch gespeicherten Lieferanten per ID-Read-back
+  und setzt einen Suchfilter zurück, wenn dieser den Datensatz nur ausblendet.
+- Der Asset-Editor ist lesbar formatiert; die M12-Nullable-Warnungen `CS8600` und
+  `CS8602` werden durch saubere Typprüfung beseitigt statt unterdrückt.
+- Es ist keine neue SQLite-Migration erforderlich; Schema-Version 9 bleibt aktuell.
 
 ## Fachliche Berichtsbasis
 
@@ -98,11 +101,33 @@ Die unterschiedlichen Auswertungsbasen werden in der Oberfläche ausdrücklich g
 
 ## Nächste mögliche Ausbaustufen
 
-- Asset-Management aus Bestellpositions-Kandidaten
-- erweiterte Bank-/Rechnungsimporte
+- konfigurierbare Bankimport-Profile und weitere Bankformate
+- E-Rechnung/PDF-Metadatenimport nach eigener Format- und Sicherheitsentscheidung
 - Audit- und Compliance-Ausbau
 - Reporting-Export und spätere externe Buchhaltungs-/DATEV-Schnittstellen
 
-
 ## Milestone 12 – Assets
-Operatives Asset- und Betriebsmittelregister mit stabiler Herkunft aus Asset-Kandidaten der Beschaffung.
+
+Operatives Asset- und Betriebsmittelregister mit stabiler Herkunft aus
+Asset-Kandidaten der Beschaffung.
+
+## Milestone 13 – Erweiterte Rechnungsimporte I
+
+Kontrollierter CSV-Positionsimport mit Vorschau, Quellzeilen-Diagnostik und
+Archivierung der bestätigten Importquelle.
+
+## Milestone 13 Hardening 1 – UI-Zustand und Async-Races
+
+Vor dem nächsten fachlichen Ausbau wird der aktuelle Stand technisch gehärtet:
+
+- `EditorSession` bleibt die autoritative Entscheidung für Create/Edit.
+- `AsyncRequestGate` etabliert ein wiederverwendbares `latest request wins`-Muster.
+- Assets, Lieferanten und Verträge verwerfen beziehungsweise canceln veraltete
+  asynchrone Selection-Loads.
+- Ein Regressionstest bildet die ursprüngliche Ereignisfolge
+  `SelectionChanged -> Neu -> verspäteter Load -> Save` explizit nach.
+- GitHub Actions baut Release mit `-warnaserror`, damit neue Compilerwarnungen
+  nicht unbemerkt in `main` gelangen.
+
+Die größeren Persistenz-Härtungen (Dokument-Import-Recovery und
+Migrations-Checksums) folgen bewusst als eigener technischer Block.

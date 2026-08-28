@@ -27,6 +27,7 @@ using Sasd.FinanceControl.Infrastructure.Persistence;
 using Sasd.FinanceControl.Infrastructure.Persistence.Repositories;
 using Sasd.FinanceControl.Infrastructure.Time;
 using Sasd.FinanceControl.Import.Banking;
+using Sasd.FinanceControl.Import.Invoices;
 
 namespace Sasd.FinanceControl.App;
 
@@ -39,7 +40,7 @@ internal static class Program
 
     /// <summary>
     /// Starts the desktop host, validates startup prerequisites, migrates the
-    /// local database and composes all services implemented through Milestone 12.
+    /// local database and composes all services implemented through Milestone 13.
     /// </summary>
     /// <returns>Zero for a normal shutdown; non-zero for startup failure.</returns>
     [STAThread]
@@ -175,6 +176,7 @@ internal static class Program
         services.AddSingleton<IReportingRepository, SqliteReportingRepository>();
         services.AddSingleton<IOperationalBackupService, ZipOperationalBackupService>();
         services.AddSingleton<IBankStatementFileImporter, CsvBankStatementFileImporter>();
+        services.AddSingleton<IInvoiceLineFileImporter, CsvInvoiceLineFileImporter>();
         services.AddSingleton<IManualBankStatementSourceWriter, ManualBankStatementCsvWriter>();
         services.AddSingleton<IDocumentRepository, SqliteDocumentRepository>();
         services.AddSingleton<IDocumentStorage>(_ => new FileSystemDocumentStorage(paths.DocumentDirectory));

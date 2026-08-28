@@ -6,30 +6,23 @@ on:
   pull_request:
     branches: [ main ]
 
-permissions:
-  contents: read
-
 jobs:
-  build-and-test:
-    # The executable project is a WinForms application. Using a Windows runner
-    # makes the CI environment match the supported desktop target instead of
-    # relying on cross-targeting behavior from Linux.
+  build:
     runs-on: windows-latest
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup .NET SDK
+      - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          global-json-file: global.json
+          dotnet-version: 8.0.x
 
       - name: Restore
         run: dotnet restore Sasd.FinanceControl.sln
 
-      - name: Build
-        run: dotnet build Sasd.FinanceControl.sln --configuration Release --no-restore
+      - name: Build (warnings are errors)
+        run: dotnet build Sasd.FinanceControl.sln -c Release --no-restore -warnaserror
 
       - name: Test
-        run: dotnet test Sasd.FinanceControl.sln --configuration Release --no-build --logger trx
+        run: dotnet test Sasd.FinanceControl.sln -c Release --no-build --verbosity normal
